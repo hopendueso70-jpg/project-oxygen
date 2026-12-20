@@ -1,0 +1,92 @@
+import { themes } from "./catalog";
+import type { AppConfig } from "./config";
+
+export type Palette = { name: string; dark: boolean; bg: string; fg: string; mut: string; card: string; line: string; accent: string };
+export const palettes: Record<string, Palette> = {
+  sand: { name: "Sand", dark: false, bg: "#faf7f2", fg: "#1c1917", mut: "#78716c", card: "#ffffff", line: "#e7e0d5", accent: "#b45309" },
+  ocean: { name: "Ocean", dark: false, bg: "#f2f8fc", fg: "#0c1b2a", mut: "#5a6f82", card: "#ffffff", line: "#d9e6f0", accent: "#0369a1" },
+  forest: { name: "Forest", dark: false, bg: "#f4f7f2", fg: "#14231a", mut: "#5d7064", card: "#ffffff", line: "#dce6d9", accent: "#166534" },
+  rose: { name: "Rose", dark: false, bg: "#fff6f7", fg: "#2a1015", mut: "#7d5a60", card: "#ffffff", line: "#f3dde0", accent: "#be123c" },
+  lilac: { name: "Lilac", dark: false, bg: "#f7f5ff", fg: "#1d1535", mut: "#6b6488", card: "#ffffff", line: "#e4def7", accent: "#6d28d9" },
+  paper: { name: "Paper", dark: false, bg: "#fffdf7", fg: "#111111", mut: "#666666", card: "#fbf7ea", line: "#eae2c8", accent: "#c2410c" },
+  mono: { name: "Mono", dark: false, bg: "#ffffff", fg: "#111111", mut: "#6b7280", card: "#f5f5f5", line: "#e5e5e5", accent: "#111111" },
+  noir: { name: "Noir", dark: true, bg: "#0c0c0e", fg: "#f4f4f5", mut: "#a1a1aa", card: "#17171a", line: "#2a2a30", accent: "#f59e0b" },
+  deepsea: { name: "Deep sea", dark: true, bg: "#06161c", fg: "#e6f6f8", mut: "#8fb0b8", card: "#0d2630", line: "#1b3d49", accent: "#14b8a6" },
+  plum: { name: "Plum", dark: true, bg: "#160c1c", fg: "#f6ecfa", mut: "#b49cc0", card: "#221430", line: "#3a2650", accent: "#d946ef" },
+};
+export const paletteIds = Object.keys(palettes);
+
+export type FontPair = { name: string; head: string; body: string; hw: number; ls: string };
+const V = (n: string) => `"${n} Variable", system-ui, sans-serif`;
+const VS = (n: string) => `"${n} Variable", Georgia, serif`;
+export const fontPairs: Record<string, FontPair> = {
+  editorial: { name: "Editorial serif", head: VS("Fraunces"), body: V("Instrument Sans"), hw: 600, ls: "-0.015em" },
+  playfair: { name: "Classic serif", head: VS("Playfair Display"), body: V("DM Sans"), hw: 700, ls: "-0.01em" },
+  lora: { name: "Warm serif", head: VS("Lora"), body: V("DM Sans"), hw: 600, ls: "-0.005em" },
+  grotesk: { name: "Grotesk", head: V("Space Grotesk"), body: V("Instrument Sans"), hw: 700, ls: "-0.03em" },
+  modern: { name: "Modern", head: V("Manrope"), body: V("Manrope"), hw: 800, ls: "-0.025em" },
+  outfit: { name: "Rounded", head: V("Outfit"), body: V("Outfit"), hw: 700, ls: "-0.02em" },
+  dm: { name: "Friendly", head: V("DM Sans"), body: V("DM Sans"), hw: 700, ls: "-0.02em" },
+  clean: { name: "Clean", head: V("Instrument Sans"), body: V("Instrument Sans"), hw: 650, ls: "-0.02em" },
+};
+export const fontIds = Object.keys(fontPairs);
+
+export const radii = { sharp: "2px", soft: "10px", round: "26px" } as const;
+export const densities = { compact: { gap: "10px", sec: "28px", pad: "20px" }, cozy: { gap: "16px", sec: "44px", pad: "28px" }, airy: { gap: "24px", sec: "76px", pad: "44px" } } as const;
+
+export const heroLayouts = ["split", "reverse", "full", "centered", "minimal"] as const;
+export const itemLayouts = ["grid", "list", "feature", "compact"] as const;
+export const galleryLayouts = ["grid", "mosaic", "strip"] as const;
+export const reviewLayouts = ["cards", "spotlight"] as const;
+export const faqLayouts = ["list", "columns"] as const;
+export const headerStyles = ["bar", "light", "centered"] as const;
+export const homeSections = ["stats", "explore", "items", "gallery", "reviews", "faq"] as const;
+export type HomeSection = (typeof homeSections)[number];
+export const homeSectionLabels: Record<HomeSection, string> = { stats: "Numbers", explore: "Page shortcuts", items: "Featured items", gallery: "Gallery", reviews: "Customer reviews", faq: "Questions and answers" };
+export const heroLabels: Record<(typeof heroLayouts)[number], string> = { split: "Picture right", reverse: "Picture left", full: "Full picture", centered: "Centred", minimal: "Words only" };
+export const itemLabels: Record<(typeof itemLayouts)[number], string> = { grid: "Grid", list: "List", feature: "Feature first", compact: "Compact" };
+export const galleryLabels: Record<(typeof galleryLayouts)[number], string> = { grid: "Square grid", mosaic: "Mosaic", strip: "Scrolling strip" };
+export const headerLabels: Record<(typeof headerStyles)[number], string> = { bar: "Colour bar", light: "Light", centered: "Centred" };
+
+export const currencies = ["₦", "$", "£", "€", "GH₵", "KSh", "R", "CFA"] as const;
+
+/** Colours, fonts and spacing for a config: the style, overridden by palette, font pair, corners and spacing when chosen. */
+export function resolveTheme(c: AppConfig) {
+  const t = themes[c.theme] ?? themes.editorial; const d = c.design;
+  const p = palettes[d.palette]; const f = fontPairs[d.font];
+  const dens = densities[d.density] ?? densities.cozy;
+  return {
+    dark: p ? p.dark : t.dark, bg: p?.bg ?? t.bg, fg: p?.fg ?? t.fg, mut: p?.mut ?? t.mut, card: p?.card ?? t.card, line: p?.line ?? t.line,
+    r: radii[d.radius as keyof typeof radii] ?? t.r, head: f?.head ?? t.head, body: f?.body ?? t.body, hw: f?.hw ?? t.hw, ls: f?.ls ?? t.ls,
+    gap: dens.gap, sec: dens.sec, pad: dens.pad, plain: !!p,
+  };
+}
+
+/** Small stable hash so the same business always gets the same starting look. */
+export function hashSeed(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+const pools: Record<string, { palettes: string[]; fonts: string[]; heroes: (typeof heroLayouts)[number][]; items: (typeof itemLayouts)[number][] }> = {
+  "construction-real-estate": { palettes: ["mono", "ocean", "noir", "sand"], fonts: ["grotesk", "modern", "clean"], heroes: ["full", "split", "minimal"], items: ["feature", "grid", "list"] },
+  "retail-ecommerce": { palettes: ["lilac", "rose", "mono", "paper", "sand"], fonts: ["modern", "outfit", "dm", "grotesk"], heroes: ["split", "reverse", "centered"], items: ["grid", "feature", "compact"] },
+  hospitality: { palettes: ["sand", "paper", "forest", "plum", "noir"], fonts: ["playfair", "lora", "editorial"], heroes: ["full", "reverse", "centered"], items: ["list", "grid", "feature"] },
+  education: { palettes: ["ocean", "forest", "lilac", "sand"], fonts: ["modern", "dm", "clean", "outfit"], heroes: ["split", "reverse", "centered"], items: ["grid", "list", "compact"] },
+  healthcare: { palettes: ["ocean", "forest", "mono", "lilac"], fonts: ["clean", "dm", "modern"], heroes: ["split", "reverse", "centered"], items: ["list", "grid", "compact"] },
+  "professional-services": { palettes: ["mono", "paper", "ocean", "noir"], fonts: ["editorial", "playfair", "clean", "lora"], heroes: ["centered", "minimal", "split"], items: ["list", "compact", "grid"] },
+  entertainment: { palettes: ["noir", "plum", "deepsea", "rose"], fonts: ["outfit", "grotesk", "modern"], heroes: ["full", "centered", "minimal"], items: ["feature", "grid", "list"] },
+  logistics: { palettes: ["mono", "ocean", "noir", "paper"], fonts: ["grotesk", "clean", "modern"], heroes: ["split", "minimal", "full"], items: ["compact", "list", "grid"] },
+};
+const pick = <T,>(a: readonly T[], n: number) => a[n % a.length];
+
+/** Picks a starting look from the business name and category, so different businesses do not end up looking alike. */
+export function pickDesign(seed: string, category: string): Pick<AppConfig, "design" | "heroLayout" | "brandColor"> {
+  const pool = pools[category] ?? pools["retail-ecommerce"]; const h = hashSeed(seed);
+  const palette = pick(pool.palettes, h); const font = pick(pool.fonts, h >>> 3);
+  return {
+    brandColor: palettes[palette].accent, heroLayout: pick(pool.heroes, h >>> 5),
+    design: {
+      palette, font, radius: pick(["sharp", "soft", "round"] as const, h >>> 7), density: pick(["cozy", "cozy", "airy", "compact"] as const, h >>> 9),
+      items: pick(pool.items, h >>> 11), gallery: pick(galleryLayouts, h >>> 13), reviews: pick(reviewLayouts, h >>> 15), faq: pick(faqLayouts, h >>> 17),
+      header: pick(headerStyles, h >>> 19), order: [...homeSections],
+    },
+  };
+}

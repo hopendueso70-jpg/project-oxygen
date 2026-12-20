@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@theme inline {
+  --color-bg: var(--bg); --color-panel: var(--panel); --color-line: var(--line);
+  --color-fg: var(--fg); --color-muted: var(--muted); --color-accent: var(--accent); --color-cyan: var(--cy);
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif; --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+:root { color-scheme: dark; --bg:#060a14; --panel:#0d1424; --line:#1e2a44; --fg:#eaf0ff; --muted:#94a3c4; --accent:#4d8dff; --cy:#35dbe8; }
+:root[data-theme="light"] { color-scheme: light; --bg:#f5f7fc; --panel:#fff; --line:#dbe2f0; --fg:#0b1220; --muted:#52607a; --accent:#1d5fe0; --cy:#087e8b; }
+html, body { overflow-x: clip; }
+body { background: radial-gradient(80rem 40rem at 70% -15rem, color-mix(in srgb, var(--accent) 18%, transparent), transparent), var(--bg); color: var(--fg); min-height: 100dvh; font-family: var(--font-sans); -webkit-text-size-adjust: 100%; }
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; }
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-panel p-4; }
+  .btn, .btn-2 { @apply inline-flex min-h-12 items-center justify-center rounded-xl px-5 font-medium transition active:scale-[.98] disabled:opacity-50; }
+  .btn { background: linear-gradient(100deg, #1d5fe0, #0a7fa8); color: #fff; }
+  .btn-2 { @apply border border-line bg-panel; }
+  .input { @apply min-h-12 w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-base; }
+  .chip { @apply min-h-11 rounded-full border border-line px-4 text-sm text-muted; }
+  .chip-on { @apply border-accent bg-accent/15 text-fg; }
+}
+.rise { animation: rise .4s ease-out both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

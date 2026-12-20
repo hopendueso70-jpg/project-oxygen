@@ -1,4 +1,4 @@
-# Project Oxygen: technical blueprint
+# Oxygen: technical blueprint
 
 ## Flow
 Create (describe) → template draft as an `AppConfig` → edit and preview → save in the browser → Finish page (download source ZIP, GitHub and Netlify guides, checklist, live address).

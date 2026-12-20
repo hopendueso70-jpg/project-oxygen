@@ -1,0 +1,193 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { Mark } from "./Logo";
+import { Field } from "./ui";
+import type { AppConfig } from "@/lib/engine/config";
+import { currencies, fontPairs, galleryLabels, galleryLayouts, headerLabels, headerStyles, heroLabels, heroLayouts, homeSectionLabels, homeSections, itemLabels, itemLayouts, palettes, resolveTheme } from "@/lib/engine/design";
+import { analyticsSnippet, contactLinks, paypalId, paystackKey, trackingUrl } from "@/lib/engine/links";
+import { renderIconPng } from "@/lib/logo";
+import { uploadIcon, uploadImage } from "@/lib/images";
+
+type P = { c: AppConfig; set: (p: Partial<AppConfig>) => void; setImage: (slot: string, url: string | null) => void };
+const Chips = <T extends string>({ value, options, labels, onPick, label }: { value: T; options: readonly T[]; labels?: Record<string, string>; onPick: (v: T) => void; label: string }) => (
+  <div><span className="mb-2 block text-sm text-muted">{label}</span><div className="flex flex-wrap gap-2">{options.map((o) => <button type="button" key={o} aria-pressed={value === o} className={`chip ${value === o ? "chip-on" : ""}`} onClick={() => onPick(o)}>{labels?.[o] ?? o}</button>)}</div></div>
+);
+function Range({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (n: number) => void }) {
+  return <label className="block text-sm text-muted"><span className="flex justify-between"><span>{label}</span><span className="font-mono">{value}</span></span><input type="range" className="mt-1 h-11 w-full accent-[var(--accent,#22d3ee)]" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} /></label>;
+}
+function Upload({ label, onFile, onClear, has }: { label: string; onFile: (f: File) => Promise<void>; onClear: () => void; has: boolean }) {
+  const ref = useRef<HTMLInputElement>(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  return <div><div className="flex flex-wrap gap-2"><button type="button" className="chip" disabled={busy} onClick={() => ref.current?.click()}>{busy ? "Uploading…" : label}</button>{has && <button type="button" className="chip" onClick={onClear}>Remove</button>}
+    <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setBusy(true); setErr(""); try { await onFile(f); } catch (x) { setErr((x as Error).message); } setBusy(false); }} /></div>{err && <p role="alert" className="mt-2 text-sm text-red-400">{err}</p>}</div>;
+}
+
+export function LookPanel({ c, set }: P) {
+  const d = c.design; const up = (p: Partial<AppConfig["design"]>) => set({ design: { ...d, ...p } });
+  return (<>
+    <Chips label="Style" value={c.theme} options={["editorial", "bold", "midnight", "aurora"] as const} labels={{ editorial: "Editorial", bold: "Bold", midnight: "Midnight", aurora: "Aurora" }} onPick={(theme) => set({ theme })} />
+    <div><span className="mb-2 block text-sm text-muted">Colour palette</span><div className="flex flex-wrap gap-2">
+      <button type="button" aria-pressed={!d.palette} className={`chip ${!d.palette ? "chip-on" : ""}`} onClick={() => up({ palette: "" })}>From style</button>
+      {Object.entries(palettes).map(([k, p]) => <button type="button" key={k} aria-pressed={d.palette === k} className={`chip ${d.palette === k ? "chip-on" : ""}`} onClick={() => set({ design: { ...d, palette: k }, brandColor: p.accent })}><span aria-hidden className="mr-2 inline-block size-3 rounded-full border border-line" style={{ background: p.accent }} />{p.name}</button>)}</div>
+      <p className="mt-2 text-xs text-muted">Picking a palette also sets the brand colour. You can still change the brand colour afterwards.</p></div>
+    <div><span className="mb-2 block text-sm text-muted">Fonts</span><div className="flex flex-wrap gap-2">
+      <button type="button" aria-pressed={!d.font} className={`chip ${!d.font ? "chip-on" : ""}`} onClick={() => up({ font: "" })}>From style</button>
+      {Object.entries(fontPairs).map(([k, f]) => <button type="button" key={k} aria-pressed={d.font === k} className={`chip ${d.font === k ? "chip-on" : ""}`} style={{ fontFamily: f.head }} onClick={() => up({ font: k })}>{f.name}</button>)}</div></div>
+    <Chips label="Corners" value={d.radius} options={["", "sharp", "soft", "round"] as const} labels={{ "": "From style", sharp: "Sharp", soft: "Soft", round: "Round" }} onPick={(radius) => up({ radius })} />
+    <Chips label="Spacing" value={d.density} options={["compact", "cozy", "airy"] as const} labels={{ compact: "Compact", cozy: "Comfortable", airy: "Airy" }} onPick={(density) => up({ density })} />
+    <Chips label="Header" value={d.header} options={headerStyles} labels={headerLabels} onPick={(header) => up({ header })} />
+    <Chips label="Home page top" value={c.heroLayout} options={heroLayouts} labels={heroLabels} onPick={(heroLayout) => set({ heroLayout })} />
+    <Chips label="Items" value={d.items} options={itemLayouts} labels={itemLabels} onPick={(items) => up({ items })} />
+    <Chips label="Gallery" value={d.gallery} options={galleryLayouts} labels={galleryLabels} onPick={(gallery) => up({ gallery })} />
+    <Chips label="Reviews" value={d.reviews} options={["cards", "spotlight"] as const} labels={{ cards: "Cards", spotlight: "Spotlight" }} onPick={(reviews) => up({ reviews })} />
+    <Chips label="Questions" value={d.faq} options={["list", "columns"] as const} labels={{ list: "One column", columns: "Two columns" }} onPick={(faq) => up({ faq })} />
+    <Field label="Brand colour"><div className="flex items-center gap-2"><input type="color" aria-label="Brand colour" className="h-12 w-20 rounded-xl border border-line bg-transparent p-1" value={c.brandColor} onChange={(e) => set({ brandColor: e.target.value })} /><span className="font-mono text-sm text-muted">{c.brandColor}</span></div></Field>
+  </>);
+}
+
+export function OrderPanel({ c, set }: P) {
+  const d = c.design; const order = d.order;
+  const move = (i: number, by: number) => { const n = [...order]; const j = i + by; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; set({ design: { ...d, order: n } }); };
+  const hidden = homeSections.filter((k) => !order.includes(k));
+  return (<>
+    <p className="text-sm text-muted">Choose which sections appear on your home page and in what order. A section also needs its content (for example a gallery needs pictures).</p>
+    <ul className="space-y-2">{order.map((k, i) => <li key={k} className="flex items-center gap-2 rounded-xl border border-line p-2"><span className="min-w-0 flex-1 truncate pl-2 text-sm">{homeSectionLabels[k]}</span>
+      <button type="button" className="chip" aria-label={`Move ${homeSectionLabels[k]} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+      <button type="button" className="chip" aria-label={`Move ${homeSectionLabels[k]} down`} disabled={i === order.length - 1} onClick={() => move(i, 1)}>↓</button>
+      <button type="button" className="chip" onClick={() => set({ design: { ...d, order: order.filter((x) => x !== k) } })}>Hide</button></li>)}</ul>
+    {hidden.length > 0 && <div className="flex flex-wrap gap-2">{hidden.map((k) => <button type="button" key={k} className="chip" onClick={() => set({ design: { ...d, order: [...order, k] } })}>＋ Show {homeSectionLabels[k].toLowerCase()}</button>)}</div>}
+  </>);
+}
+
+export function LogoPanel({ c, set, setImage }: P) {
+  const b = c.brand; const up = (p: Partial<AppConfig["brand"]>) => set({ brand: { ...b, ...p } });
+  const { head } = resolveTheme(c); const [fav, setFav] = useState("");
+  useEffect(() => { let live = true; const t = setTimeout(async () => { const png = b.favicon === "upload" ? await renderIconPng(c, 64, "favicon") : b.favicon === "logo" ? await renderIconPng(c, 64, "logo") : null; if (live) setFav(png ? URL.createObjectURL(new Blob([png as BlobPart], { type: "image/png" })) : ""); }, 250); return () => { live = false; clearTimeout(t); }; }, [c, b.favicon]);
+  const none = b.logoMode === "none";
+  return (<>
+    <Chips label="Logo" value={b.logoMode} options={["none", "text", "image"] as const} labels={{ none: "No logo", text: "Text mark", image: "Upload picture" }} onPick={(logoMode) => up({ logoMode, ...(logoMode === "text" && !b.logoText ? { logoText: c.businessName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() } : {}) })} />
+    {!none && <div className="flex items-center gap-4 rounded-xl border border-line p-4"><div className="rounded-lg p-3" style={{ background: resolveTheme(c).bg }}><Mark c={c} head={head} size={72} /></div><p className="text-sm text-muted">Live preview of your logo. It is shown next to your business name at the top of every page.</p></div>}
+    {b.logoMode === "text" && <>
+      <Field label="Letters or short word (1 to 24)"><input className="input" maxLength={24} value={b.logoText} onChange={(e) => up({ logoText: e.target.value })} /></Field>
+      <div><span className="mb-2 block text-sm text-muted">Font</span><div className="flex flex-wrap gap-2"><button type="button" aria-pressed={!b.logoFont} className={`chip ${!b.logoFont ? "chip-on" : ""}`} onClick={() => up({ logoFont: "" })}>Site font</button>{Object.entries(fontPairs).map(([k, f]) => <button type="button" key={k} aria-pressed={b.logoFont === k} className={`chip ${b.logoFont === k ? "chip-on" : ""}`} style={{ fontFamily: f.head }} onClick={() => up({ logoFont: k })}>{f.name}</button>)}</div></div>
+    </>}
+    {b.logoMode === "image" && <>
+      <Upload label={c.images.logo ? "Replace logo picture" : "Upload logo picture"} has={!!c.images.logo} onFile={async (f) => setImage("logo", await uploadIcon(f))} onClear={() => setImage("logo", null)} />
+      {c.images.logo && <><Range label="Zoom" value={b.logoZoom} min={1} max={3} step={0.05} onChange={(logoZoom) => up({ logoZoom })} /><Range label="Move left or right" value={b.logoX} min={-50} max={50} step={1} onChange={(logoX) => up({ logoX })} /><Range label="Move up or down" value={b.logoY} min={-50} max={50} step={1} onChange={(logoY) => up({ logoY })} />
+        <button type="button" className="chip" onClick={() => up({ logoZoom: 1, logoX: 0, logoY: 0 })}>Reset position</button></>}
+    </>}
+    {!none && <>
+      <Chips label="Shape" value={b.logoShape} options={["none", "circle", "rounded", "square"] as const} labels={{ none: "No frame", circle: "Circle", rounded: "Rounded", square: "Square" }} onPick={(logoShape) => up({ logoShape })} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Background colour"><div className="flex items-center gap-2"><input type="color" aria-label="Logo background colour" className="h-12 w-20 rounded-xl border border-line bg-transparent p-1" value={b.logoBg || c.brandColor} onChange={(e) => up({ logoBg: e.target.value })} /><button type="button" className="chip" onClick={() => up({ logoBg: "" })}>Automatic</button></div></Field>
+        {b.logoMode === "text" && <Field label="Letter colour"><div className="flex items-center gap-2"><input type="color" aria-label="Logo letter colour" className="h-12 w-20 rounded-xl border border-line bg-transparent p-1" value={b.logoFg || "#ffffff"} onChange={(e) => up({ logoFg: e.target.value })} /><button type="button" className="chip" onClick={() => up({ logoFg: "" })}>Automatic</button></div></Field>}
+      </div>
+      <Chips label="Size" value={b.logoSize} options={["sm", "md", "lg"] as const} labels={{ sm: "Small", md: "Medium", lg: "Large" }} onPick={(logoSize) => up({ logoSize })} />
+      <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5" checked={b.showName} onChange={(e) => up({ showName: e.target.checked })} />Show the business name next to the logo</label>
+    </>}
+    <div className="border-t border-line pt-4"><Chips label="Browser tab icon (favicon)" value={b.favicon} options={["auto", "logo", "upload"] as const} labels={{ auto: "Letter on brand colour", logo: "Use my logo", upload: "Upload a separate icon" }} onPick={(favicon) => up({ favicon })} />
+      {b.favicon === "upload" && <div className="mt-3"><Upload label={c.images.favicon ? "Replace icon" : "Upload icon"} has={!!c.images.favicon} onFile={async (f) => setImage("favicon", await uploadIcon(f))} onClear={() => setImage("favicon", null)} /><p className="mt-2 text-xs text-muted">Use a square picture. It is cropped to a square and made into every size a browser and phone need.</p></div>}
+      {b.favicon === "logo" && none && <p className="mt-2 text-sm text-amber-400">Add a logo above first. Until then the letter icon is used.</p>}
+      <div className="mt-3 flex items-center gap-3 text-sm text-muted">{fav ? <img src={fav} alt="Favicon preview" className="size-10 rounded" /> : <span aria-hidden className="grid size-10 place-items-center rounded font-bold text-white" style={{ background: c.brandColor }}>{c.businessName.trim().charAt(0).toUpperCase() || "O"}</span>}<span>Preview of your tab icon</span></div></div>
+  </>);
+}
+
+export function ContactPanel({ c, set }: P) {
+  const k = c.contact; const up = (p: Partial<AppConfig["contact"]>) => set({ contact: { ...k, ...p } });
+  const f = (key: keyof AppConfig["contact"], label: string, ph = "", max = 200) => <Field label={label}><input className="input" maxLength={max} placeholder={ph} value={String(k[key])} onChange={(e) => up({ [key]: e.target.value } as Partial<AppConfig["contact"]>)} /></Field>;
+  const n = contactLinks(c).length;
+  return (<>
+    <p className="text-sm text-muted">Customers contact you through what you add here. Only filled-in fields appear on your site. Links must be https or a handle such as @yourname. {n === 0 && <b className="text-amber-400">Nothing added yet, so visitors have no way to reach you except the forms.</b>}</p>
+    <Field label="Email"><input type="email" className="input" maxLength={200} value={c.contactEmail} onChange={(e) => set({ contactEmail: e.target.value })} /></Field>
+    <Field label="Phone number"><input type="tel" inputMode="tel" className="input" maxLength={24} value={k.phone} onChange={(e) => up({ phone: e.target.value.replace(/[^\d+ ()-]/g, "") })} /></Field>
+    <Field label="WhatsApp number with country code"><input type="tel" inputMode="tel" className="input" maxLength={19} placeholder="2348012345678" value={c.whatsapp} onChange={(e) => set({ whatsapp: e.target.value.replace(/[^\d+]/g, "") })} /></Field>
+    {f("whatsappGreeting", "First WhatsApp message (optional)", "Hello, I found you on your website", 200)}
+    {f("whatsappCatalogue", "WhatsApp Business catalogue link (optional)", "https://wa.me/c/2348012345678", 300)}
+    {f("instagram", "Instagram", "@yourbusiness")}{f("facebook", "Facebook page", "yourpage or full link")}{f("tiktok", "TikTok", "@yourbusiness")}{f("x", "X (Twitter)", "@yourbusiness")}
+    {f("linkedin", "LinkedIn", "company name or full link")}{f("telegram", "Telegram", "@yourbusiness")}{f("youtube", "YouTube", "@yourchannel")}
+    {f("mapUrl", "Map link (Google Maps share link)", "https://maps.app.goo.gl/…", 500)}
+    <Chips label="Floating contact button" value={k.float} options={["auto", "whatsapp", "call", "email", "none"] as const} labels={{ auto: "Automatic", whatsapp: "WhatsApp", call: "Call", email: "Email", none: "Off" }} onPick={(float) => up({ float: float === "call" ? "call" : float })} />
+  </>);
+}
+
+export function ShareAndStats({ c, set, setImage }: P) {
+  const s = c.seo; const a = c.analytics; const up = (p: Partial<AppConfig["seo"]>) => set({ seo: { ...s, ...p } });
+  const ok = a.kind === "none" || !!analyticsSnippet(a);
+  return (<>
+    <Field label={`Page title (shown in Google and browser tabs, ${s.title.length}/70)`}><input className="input" maxLength={70} placeholder={c.businessName} value={s.title} onChange={(e) => up({ title: e.target.value })} /></Field>
+    <Field label={`Search description (${s.description.length}/200)`}><textarea className="input min-h-20" maxLength={200} placeholder={c.tagline} value={s.description} onChange={(e) => up({ description: e.target.value })} /></Field>
+    <Field label="Your website address once it is live (optional, needed for share pictures)"><input className="input" inputMode="url" placeholder="https://yourbusiness.netlify.app" maxLength={200} value={s.siteUrl} onChange={(e) => up({ siteUrl: e.target.value })} /></Field>
+    <div><span className="mb-2 block text-sm text-muted">Picture shown when the link is shared on WhatsApp, Facebook and others</span>
+      <Upload label={c.images.share ? "Replace share picture" : "Upload share picture"} has={!!c.images.share} onFile={async (f) => setImage("share", await uploadImage(f))} onClear={() => setImage("share", null)} />
+      {c.images.share && <img src={c.images.share} alt="Share picture preview" className="mt-3 max-h-40 rounded-xl border border-line" />}</div>
+    <div className="border-t border-line pt-4"><b className="text-sm">Your own visitor statistics (optional)</b>
+      <p className="mb-3 mt-1 text-sm text-muted">Create a free account with the service, then paste its ID here. Statistics go to your account, not to Oxygen.</p>
+      <Chips label="Service" value={a.kind} options={["none", "umami", "ga4"] as const} labels={{ none: "None", umami: "Umami", ga4: "Google Analytics 4" }} onPick={(kind) => set({ analytics: { kind, id: kind === a.kind ? a.id : "" } })} />
+      {a.kind !== "none" && <div className="mt-3"><Field label={a.kind === "umami" ? "Umami Website ID" : "Measurement ID (starts with G-)"}><input className="input" maxLength={60} value={a.id} onChange={(e) => set({ analytics: { ...a, id: e.target.value.trim() } })} /></Field>
+        {!ok && a.id && <p role="alert" className="mt-2 text-sm text-amber-400">That does not look like a valid ID, so it will not be added to your site.</p>}</div>}</div>
+  </>);
+}
+
+export function PricePanel({ c, set }: P) {
+  return (<>
+    <div><span className="mb-2 block text-sm text-muted">Currency</span><div className="flex flex-wrap gap-2">
+      <button type="button" aria-pressed={!c.currency} className={`chip ${!c.currency ? "chip-on" : ""}`} onClick={() => set({ currency: "" })}>None</button>
+      {currencies.map((x) => <button type="button" key={x} aria-pressed={c.currency === x} className={`chip ${c.currency === x ? "chip-on" : ""}`} onClick={() => set({ currency: x })}>{x}</button>)}</div></div>
+    <Field label="Or type your own symbol"><input className="input" maxLength={6} value={c.currency} onChange={(e) => set({ currency: e.target.value })} /></Field>
+    <p className="text-sm text-muted">A price typed as a plain number, such as 15000, is shown as {c.currency || "₦"}15,000. Prices with words, such as “From 5,000” or “Free”, are shown exactly as typed.</p>
+  </>);
+}
+
+const A = ({ href, children }: { href: string; children: React.ReactNode }) => <a className="text-accent underline" href={href} target="_blank" rel="noopener noreferrer">{children} ↗</a>;
+
+export function PaymentsPanel({ c, set }: P) {
+  const p = c.payments; const up = (x: Partial<AppConfig["payments"]>) => set({ payments: { ...p, ...x } });
+  const sk = /^sk_/.test(p.paystack.trim()); const pkOk = !p.paystack.trim() || paystackKey(c) !== "" ; const ppOk = !p.paypal.trim() || paypalId(c) !== "";
+  const hasOrders = c.modules.includes("orders");
+  return (<>
+    <p className="text-sm text-muted">Customers pay <b>you</b> directly. Money goes into your own PayPal or Paystack account, and Oxygen never sees it. Use <b>test keys</b> first and try a payment before you share your website.</p>
+    {!hasOrders && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">Payment buttons appear on the <b>Orders</b> page. Turn on the Orders module in “Modules” above.</p>}
+    <div className="rounded-xl border border-line p-3 text-sm"><b>Honest limits:</b> payments are confirmed by PayPal or Paystack, but this website has no server to double-check them. Always confirm in your own PayPal or Paystack dashboard before you deliver. Every paid order is also sent to you through the website form (on Netlify) with its payment reference.</div>
+
+    <div className="space-y-3 rounded-xl border border-line p-3"><b>Paystack</b> <span className="text-xs text-muted">Nigeria, Ghana, South Africa, Kenya</span>
+      <Field label="Paystack PUBLIC key (starts with pk_test_ or pk_live_)"><input className="input" autoComplete="off" spellCheck={false} maxLength={120} placeholder="pk_test_…" value={p.paystack} onChange={(e) => up({ paystack: e.target.value.trim() })} /></Field>
+      {sk && <p role="alert" className="text-sm text-red-400"><b>Stop:</b> that is a SECRET key (starts with sk_). Never put it in a website or send it to anyone. Use the public key (pk_) instead, and consider regenerating the secret key in your Paystack dashboard.</p>}
+      {!sk && !pkOk && <p role="alert" className="text-sm text-amber-400">That does not look like a Paystack public key, so the button will not appear.</p>}
+      <Chips label="Charge in" value={p.paystackCurrency} options={["NGN", "GHS", "ZAR", "KES", "USD"] as const} onPick={(paystackCurrency) => up({ paystackCurrency })} />
+      <p className="text-xs text-muted">Your account must be able to charge in the currency you choose, and the prices on your site must be in that currency. Find the key in Paystack: <A href="https://dashboard.paystack.com/#/settings/developers">Settings → API Keys &amp; Webhooks</A>.</p></div>
+
+    <div className="space-y-3 rounded-xl border border-line p-3"><b>PayPal</b>
+      <Field label="PayPal Client ID (a long code, not your password)"><input className="input" autoComplete="off" spellCheck={false} maxLength={140} value={p.paypal} onChange={(e) => up({ paypal: e.target.value.trim() })} /></Field>
+      {!ppOk && <p role="alert" className="text-sm text-amber-400">That does not look like a PayPal Client ID, so the button will not appear.</p>}
+      <Chips label="PayPal charges in" value={p.paypalCurrency} options={["USD", "EUR", "GBP", "CAD", "AUD"] as const} onPick={(paypalCurrency) => up({ paypalCurrency })} />
+      <Field label={`Exchange rate: how many ${c.currency || "of your currency units"} equal 1 ${p.paypalCurrency}? Use 1 if your prices are already in ${p.paypalCurrency}.`}><input className="input" inputMode="decimal" value={String(p.paypalRate)} onChange={(e) => { const n = parseFloat(e.target.value); up({ paypalRate: Number.isFinite(n) && n > 0 ? n : 1 }); }} /></Field>
+      <p className="text-xs text-muted">PayPal cannot charge in naira, so prices are converted with your rate. Update the rate yourself when it changes. Get the Client ID in <A href="https://developer.paypal.com/dashboard/applications">PayPal Developer → Apps &amp; Credentials</A> (use Sandbox to test, then Live).</p></div>
+  </>);
+}
+
+export function TrackingPanel({ c, set }: P) {
+  const ok = !c.trackingSheet.trim() || trackingUrl(c) !== "";
+  return (<>
+    <p className="text-sm text-muted">Order tracking needs somewhere to keep your orders. You can do it free with a Google Sheet that you update yourself, and your website reads it.</p>
+    <ol className="list-decimal space-y-1 pl-5 text-sm text-muted"><li>Create a Google Sheet with three columns: <b>Tracking number</b>, <b>Status</b>, <b>Details</b> (for example: <i>OX123, Out for delivery, Arrives today</i>).</li><li>In Google Sheets choose <b>File → Share → Publish to web</b>, pick the sheet, choose <b>Comma-separated values (.csv)</b>, then <b>Publish</b>.</li><li>Copy the link it gives you and paste it below. Add the <b>Tracking</b> module in “Modules”.</li></ol>
+    <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm"><b>Privacy:</b> a published sheet can be read by anyone who has the link. Put only tracking numbers, statuses and short notes in it, never customer names, phone numbers or addresses.</p>
+    <Field label="Published Google Sheet link (ends with output=csv)"><input className="input" inputMode="url" maxLength={600} placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv" value={c.trackingSheet} onChange={(e) => set({ trackingSheet: e.target.value.trim() })} /></Field>
+    {!ok && <p role="alert" className="text-sm text-amber-400">This must be a Google Sheets link that ends with output=csv. Until it is, tracking stays switched off.</p>}
+    {!c.modules.includes("tracking") && <button type="button" className="chip" onClick={() => set({ modules: [...c.modules, "tracking"] })}>＋ Add the Tracking module</button>}
+  </>);
+}
+
+const beyond: { task: string; why: string; options: [string, string, string][] }[] = [
+  { task: "Email alerts for every enquiry and order", why: "Netlify Forms is built in when you host on Netlify. It stores messages and can email you.", options: [["Netlify Forms", "https://docs.netlify.com/forms/notifications/", "In Netlify: Forms → Notifications. Free allowance each month."], ["Formspree", "https://formspree.io", "Works on any host. Has a free plan."]] },
+  { task: "A real order database, customer logins, saved baskets", why: "A static website cannot remember customers. This needs a backend service and some setup.", options: [["Supabase", "https://supabase.com", "Database and logins with a free plan."], ["Firebase", "https://firebase.google.com", "Google's database and logins with a free plan."], ["Airtable", "https://airtable.com", "Spreadsheet-style database with forms, free plan."]] },
+  { task: "Live chat with visitors", why: "Needs a chat service, which gives you a small code to add.", options: [["Tawk.to", "https://www.tawk.to", "Free live chat widget."], ["WhatsApp button", "", "Already built in. Add your number under Contact."]] },
+  { task: "Appointment calendar with automatic reminders", why: "Oxygen collects booking requests. A calendar service handles availability and reminders.", options: [["Cal.com", "https://cal.com", "Free scheduling page. Paste its link in your social links or about text."], ["Calendly", "https://calendly.com", "Free basic plan."]] },
+  { task: "Email newsletter", why: "Needs an email service to collect and send to subscribers safely.", options: [["MailerLite", "https://www.mailerlite.com", "Free plan for small lists."], ["Brevo", "https://www.brevo.com", "Free plan with daily sending limit."]] },
+  { task: "Your own domain name, such as yourbusiness.com", why: "Costs a small yearly fee. Hosts like Netlify and Cloudflare connect it for you.", options: [["Cloudflare Registrar", "https://www.cloudflare.com/products/registrar/", "Sells domains at cost."], ["Netlify domains", "https://docs.netlify.com/domains-https/custom-domains/", "How to connect a domain you own."]] },
+];
+export function BeyondPanel() {
+  return (<>
+    <p className="text-sm text-muted">Oxygen builds the website itself. These jobs need another service, and Oxygen cannot do them for you. Each has a free or low-cost option. Plans and prices change, so check the service&apos;s own website first.</p>
+    {beyond.map((b) => <div key={b.task} className="rounded-xl border border-line p-3 text-sm"><b>{b.task}</b><p className="mt-1 text-muted">{b.why}</p>
+      <ul className="mt-2 space-y-1">{b.options.map(([n, u, d]) => <li key={n}>{u ? <A href={u}>{n}</A> : <b>{n}</b>}<span className="text-muted"> — {d}</span></li>)}</ul></div>)}
+  </>);
+}
