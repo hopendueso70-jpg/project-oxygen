@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { Head, toggleTheme } from "@/components/ui";
+import { AccountPanel } from "@/components/AccountPanel";
 import { AiConnect } from "@/components/AiPanel";
 import { downloadBackup, restoreBackup } from "@/lib/backup";
 import { store } from "@/lib/store";
@@ -15,7 +16,8 @@ export default function Settings() {
   }
   return (<>
     <Head title="Settings" />
-    <div className="card text-sm"><b>Your data</b><p className="mt-1 text-muted">Oxygen is free and has no accounts. Your applications are saved only in this browser on this device. Download the source code of each application to keep it safe, and to move it to another device.</p></div>
+    <div className="card mb-3"><b>Account</b><div className="mt-3"><AccountPanel /></div></div>
+    <div className="card text-sm"><b>Your data</b><p className="mt-1 text-muted">Oxygen is free to use without an account. Your applications are saved only in this browser on this device. Download the source code of each application to keep it safe, and to move it to another device.</p></div>
     <div className="card mt-3"><b>AI assistant (your own key)</b><div className="mt-3"><AiConnect /></div></div>
     <div className="card mt-3 text-sm"><b>Backup and restore</b><p className="mt-1 text-muted">Save all your applications, pictures included, to one file. Use it to move to another phone or computer, or to recover if your browser data is cleared. Restoring adds the applications from the file and never overwrites existing ones.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2"><button className="btn-2" onClick={async () => { setErr(""); setMsg(""); try { const n = await downloadBackup(); setMsg(`Backup saved with ${n} application${n === 1 ? "" : "s"}.`); } catch (e) { setErr((e as Error).message); } }}>Download backup</button>

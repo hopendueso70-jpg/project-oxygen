@@ -10,7 +10,7 @@ const Gear = ({ size }: { size: number }) => (
   </svg>
 );
 const icon = (i: string, size: number) => (i === "gear" ? <Gear size={size} /> : i);
-const nav = [["/app", "Home", "⌂"], ["/app/applications", "Apps", "▦"], ["/app/create", "Create", "＋"], ["/app/network", "Community", "◎"], ["/app/account", "Settings", "gear"]] as const;
+const nav = [["/app", "Home", "⌂"], ["/app/applications", "Apps", "▦"], ["/app/create", "Create", "＋"], ["/app/network", "Community", "◎"], ["/app/lizzy", "Lizzy", "✦"], ["/app/account", "Settings", "gear"]] as const;
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname().replace(/\/$/, "");
@@ -25,7 +25,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <div className="sticky top-0 z-10 border-b border-line bg-bg/90 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+.75rem)] backdrop-blur md:hidden"><Logo /></div>
         <main className="mx-auto max-w-5xl px-4 pb-32 pt-6 md:px-8 md:pb-12"><div className="rise">{children}</div></main>
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-panel/95 px-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-line bg-panel/95 px-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {nav.map(([h, l, i]) => <Link key={h} href={h} aria-current={on(h) ? "page" : undefined} className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-[11px] ${on(h) ? "text-accent" : "text-muted"}`}><span aria-hidden className="text-xl leading-none">{icon(i, 22)}</span>{l}</Link>)}
       </nav>
     </div>

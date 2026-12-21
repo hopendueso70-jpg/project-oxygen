@@ -1,0 +1,21 @@
+import { Head } from "@/components/ui";
+
+/** Each Oxygen release has a Lizzy name. Only add an item here once it is built and tested. */
+const release = { name: "Lizzy 3", items: [
+  { title: "Optional accounts", body: "Sign in with your email to unlock Pro features. Everything that is free today stays free, with no account." },
+  { title: "Free and Pro categories", body: "Five categories are free for everyone. More categories open with Pro." },
+] };
+
+export default function Lizzy() {
+  return (<>
+    <Head title="Lizzy" sub="Every Oxygen update has a name. This is the one you are using." />
+    <div className="card">
+      <p className="text-sm text-muted">Current release</p>
+      <h2 className="mt-1 text-2xl font-bold">{release.name}</h2>
+      <p className="mt-2 text-sm text-muted">Lizzy is what we call each Oxygen update. The model number goes up with every release.</p>
+    </div>
+    <h3 className="mb-2 mt-6 font-semibold">What is new in {release.name}</h3>
+    <div className="grid gap-3 sm:grid-cols-2">{release.items.map((i) => <div key={i.title} className="card text-sm"><b>{i.title}</b><p className="mt-1 text-muted">{i.body}</p></div>)}</div>
+    <div className="card mt-6 text-sm"><b>Built by Teenex Multimedia Studio (TMS)</b><p className="mt-1 text-muted">TMS is a company created to solve complex issues. Oxygen is one of its products.</p></div>
+  </>);
+}

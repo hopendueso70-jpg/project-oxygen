@@ -6,7 +6,7 @@ import { uploadImage, type Aspect } from "@/lib/images";
 import { Art } from "./Art";
 import { Field } from "./ui";
 import { AiPanel } from "./AiPanel";
-import { BeyondPanel, ContactPanel, PaymentsPanel, TrackingPanel, LogoPanel, LookPanel, OrderPanel, PricePanel, ShareAndStats } from "./DesignEditor";
+import { ContactPanel, PaymentsPanel, TrackingPanel, LogoPanel, LookPanel, OrderPanel, PricePanel, ShareAndStats } from "./DesignEditor";
 
 type Props = { value: AppConfig; onChange: (c: AppConfig) => void };
 const Section = ({ title, hint, children, open }: { title: string; hint?: string; children: React.ReactNode; open?: boolean }) => (
@@ -76,8 +76,6 @@ export function Editor({ value: c, onChange }: Props) {
       <Section title="Order tracking" hint="Let customers check an order status"><TrackingPanel c={c} set={set} setImage={setImage} /></Section>
 
       <Section title="Prices and currency"><PricePanel c={c} set={set} setImage={setImage} /></Section>
-
-      <Section title="Things Oxygen cannot do alone" hint="Free services for chat, alerts, logins and more"><BeyondPanel /></Section>
 
       <Section title="Search, sharing and statistics" hint="Google title, share picture, your own analytics"><ShareAndStats c={c} set={set} setImage={setImage} /></Section>
 

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Editor } from "@/components/Editor";
 import { Preview } from "@/components/Preview";
 import { Err, Field, Head } from "@/components/ui";
-import { categories } from "@/lib/engine/catalog";
+import { categories, isFreeCategory } from "@/lib/engine/catalog";
+import { useAccount } from "@/lib/cloud";
 import { whyInvalid, type AppConfig } from "@/lib/engine/config";
 import { generateFromTemplate } from "@/lib/engine/template";
 import { aiEdit } from "@/lib/ai/edit";
@@ -20,6 +21,7 @@ export default function Create() {
   const [stage, setStage] = useState(""); const [config, setConfig] = useState<AppConfig>();
   const [tab, setTab] = useState<"preview" | "edit">("preview");
   const [error, setError] = useState(""); const [saving, setSaving] = useState(false);
+  const acc = useAccount(); const locked = !isFreeCategory(form.category) && !acc.plan.pro;
   const [ai] = useAi(); const aiReady = !!activeKey(ai) && !!ai.models[ai.provider]; const [useAiDraft, setUseAiDraft] = useState(true); const [note, setNote] = useState("");
   const bind = (k: keyof typeof form) => ({ value: form[k], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value }) });
 
@@ -65,14 +67,15 @@ export default function Create() {
       <Field label="Describe your business and what the app should do"><textarea required minLength={10} maxLength={2000} className="input min-h-36" placeholder={example} {...bind("prompt")} /></Field>
       <button type="button" className="min-h-11 text-sm text-accent" onClick={() => setForm({ ...form, prompt: example, category: "construction-real-estate" })}>Use the example</button>
       <Field label="Business name"><input required maxLength={120} className="input" {...bind("businessName")} /></Field>
-      <Field label="Business category"><select className="input" {...bind("category")}>{Object.entries(categories).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</select></Field>
+      <Field label="Business category"><select className="input" {...bind("category")}>{Object.entries(categories).map(([k, v]) => <option key={k} value={k}>{v.name}{isFreeCategory(k) ? "" : " (Pro)"}</option>)}</select></Field>
+      {locked && <p role="status" className="text-sm text-muted">This category is part of Pro, which opens soon. Choose one of the free categories, or <a className="text-accent underline" href="/app/account/">sign in</a> if you already have Pro.</p>}
       <Field label="Location (optional)"><input maxLength={80} className="input" {...bind("location")} /></Field>
       <Field label="Contact email (optional)"><input type="email" maxLength={200} className="input" {...bind("contactEmail")} /></Field>
       <Field label="WhatsApp number with country code (optional)"><input type="tel" inputMode="tel" maxLength={19} placeholder="2348012345678" className="input" {...bind("whatsapp")} /></Field>
       <Field label="Phone number (optional)"><input type="tel" inputMode="tel" maxLength={24} className="input" {...bind("phone")} /></Field>
       <p className="text-sm text-muted">Customers can only reach you through the details you add. You can add Instagram, Facebook and other links in the editor.</p>
       {aiReady && <label className="flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5 size-5" checked={useAiDraft} onChange={(e) => setUseAiDraft(e.target.checked)} /><span>Write the draft with my AI key ({ai.provider}). Uses a little of your allowance.</span></label>}
-      <Err msg={error} /><button className="btn w-full">Generate application</button>
+      <Err msg={error} /><button className="btn w-full" disabled={locked}>Generate application</button>
     </form>
   </>);
 }

@@ -176,18 +176,3 @@ export function TrackingPanel({ c, set }: P) {
   </>);
 }
 
-const beyond: { task: string; why: string; options: [string, string, string][] }[] = [
-  { task: "Email alerts for every enquiry and order", why: "Netlify Forms is built in when you host on Netlify. It stores messages and can email you.", options: [["Netlify Forms", "https://docs.netlify.com/forms/notifications/", "In Netlify: Forms → Notifications. Free allowance each month."], ["Formspree", "https://formspree.io", "Works on any host. Has a free plan."]] },
-  { task: "A real order database, customer logins, saved baskets", why: "A static website cannot remember customers. This needs a backend service and some setup.", options: [["Supabase", "https://supabase.com", "Database and logins with a free plan."], ["Firebase", "https://firebase.google.com", "Google's database and logins with a free plan."], ["Airtable", "https://airtable.com", "Spreadsheet-style database with forms, free plan."]] },
-  { task: "Live chat with visitors", why: "Needs a chat service, which gives you a small code to add.", options: [["Tawk.to", "https://www.tawk.to", "Free live chat widget."], ["WhatsApp button", "", "Already built in. Add your number under Contact."]] },
-  { task: "Appointment calendar with automatic reminders", why: "Oxygen collects booking requests. A calendar service handles availability and reminders.", options: [["Cal.com", "https://cal.com", "Free scheduling page. Paste its link in your social links or about text."], ["Calendly", "https://calendly.com", "Free basic plan."]] },
-  { task: "Email newsletter", why: "Needs an email service to collect and send to subscribers safely.", options: [["MailerLite", "https://www.mailerlite.com", "Free plan for small lists."], ["Brevo", "https://www.brevo.com", "Free plan with daily sending limit."]] },
-  { task: "Your own domain name, such as yourbusiness.com", why: "Costs a small yearly fee. Hosts like Netlify and Cloudflare connect it for you.", options: [["Cloudflare Registrar", "https://www.cloudflare.com/products/registrar/", "Sells domains at cost."], ["Netlify domains", "https://docs.netlify.com/domains-https/custom-domains/", "How to connect a domain you own."]] },
-];
-export function BeyondPanel() {
-  return (<>
-    <p className="text-sm text-muted">Oxygen builds the website itself. These jobs need another service, and Oxygen cannot do them for you. Each has a free or low-cost option. Plans and prices change, so check the service&apos;s own website first.</p>
-    {beyond.map((b) => <div key={b.task} className="rounded-xl border border-line p-3 text-sm"><b>{b.task}</b><p className="mt-1 text-muted">{b.why}</p>
-      <ul className="mt-2 space-y-1">{b.options.map(([n, u, d]) => <li key={n}>{u ? <A href={u}>{n}</A> : <b>{n}</b>}<span className="text-muted"> — {d}</span></li>)}</ul></div>)}
-  </>);
-}

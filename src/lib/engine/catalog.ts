@@ -49,3 +49,7 @@ export function imagePromptFor(category: string, subject: string, business: stri
   const c = categories[category];
   return `${subject} for ${business}. ${c?.style ?? "professional photography"}. ${NO_FAKE}`;
 }
+
+/** Categories everyone can use. The rest open with Pro. Apps already made in any category keep working. */
+export const freeCategories = ["construction-real-estate", "retail-ecommerce", "education", "professional-services", "logistics"] as const;
+export const isFreeCategory = (k: string) => (freeCategories as readonly string[]).includes(k);
