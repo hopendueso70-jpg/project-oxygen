@@ -3,6 +3,10 @@ import { Head } from "@/components/ui";
 /** Each Oxygen release has a Lizzy name. Only add an item here once it is built and tested. */
 const release = { name: "Lizzy 3", items: [
   { title: "Optional accounts", body: "Sign in with your email to unlock Pro features. Everything that is free today stays free, with no account." },
+  { title: "Picture as your home background", body: "Use your own photo as the full background of your home page and choose how dark it is. Free for everyone." },
+  { title: "Motion effects (Pro)", body: "Content fades up as people scroll, headlines appear word by word, numbers count up and pictures drift slowly. Choose Off, Subtle or Lively." },
+  { title: "Four new looks (Pro)", body: "Glass, Neo-brutal, Aurora glow and Luxe minimal change the whole feel of your website in one tap." },
+  { title: "New layouts (Pro)", body: "A Spotlight home top, Bento item boxes, a floating header, a scrolling ticker and a call-to-action banner." },
   { title: "Free and Pro categories", body: "Five categories are free for everyone. More categories open with Pro." },
 ] };
 

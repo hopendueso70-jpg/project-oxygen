@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { categories, modules } from "@/lib/engine/catalog";
 import { resolveTheme } from "@/lib/engine/design";
 import { contactLinks, digits, findTracking, floatingLink, fmtPrice, paypalId, paystackKey, parseCsv, trackingUrl } from "@/lib/engine/links";
@@ -14,6 +14,22 @@ export type Submit = (kind: Kind, p: { name: string; contact: string; message: s
 type Page = "home" | ModuleId;
 
 const num = (p: string) => { const v = parseFloat(p.replace(/,/g, "").replace(/[^0-9.]/g, "")); return Number.isFinite(v) && p.trim() ? v : null; };
+
+/** Counts a number up when it scrolls into view (Pro lively motion). Text such as "120+" or "₦5M" keeps its symbols. */
+function Count({ v, on }: { v: string; on: boolean }) {
+  const ref = useRef<HTMLElement>(null); const m = v.match(/^(\D*)(\d[\d,]*(?:\.\d+)?)(.*)$/); const [shown, setShown] = useState<string | null>(null);
+  useEffect(() => {
+    if (!on || !m || !ref.current || typeof IntersectionObserver === "undefined") return;
+    const target = parseFloat(m[2].replace(/,/g, "")); const dec = (m[2].split(".")[1] ?? "").length; const comma = m[2].includes(",");
+    let raf = 0; let started = false;
+    const io = new IntersectionObserver((es) => { if (!es[0].isIntersecting || started) return; started = true; io.disconnect();
+      const t0 = performance.now(); const tick = (t: number) => { const k = Math.min(1, (t - t0) / 1200); const e = 1 - Math.pow(1 - k, 3); const n = target * e;
+        setShown(m[1] + (comma ? n.toLocaleString("en-US", { maximumFractionDigits: dec, minimumFractionDigits: dec }) : n.toFixed(dec)) + m[3]); if (k < 1) raf = requestAnimationFrame(tick); else setShown(null); };
+      raf = requestAnimationFrame(tick); }, { threshold: 0.4 });
+    io.observe(ref.current); return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, [on, v]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <b ref={ref}>{shown ?? v}</b>;
+}
 
 function PicBox({ slot, label, c, motif, dark }: { slot: string; label: string; c: AppConfig; motif: string; dark: boolean }) {
   const src = c.images[slot];
@@ -85,6 +101,23 @@ function FormBox({ c, kind, fields = [], intro, button, prefill, lines, onSubmit
 export function Preview({ config: c, mode = "preview", onSubmit, credit = true }: { config: AppConfig; mode?: "preview" | "public"; onSubmit?: Submit; credit?: boolean }) {
   const t = resolveTheme(c); const cat = categories[c.category];
   const pub = mode === "public";
+  const rootRef = useRef<HTMLDivElement>(null); const motion = c.design.motion;
+  const calm = useMemo(() => typeof window !== "undefined" && typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+  const live = motion !== "off" && !calm;
+  // Pro motion: elements fade up as they scroll into view. The hidden starting state only exists once this script has run.
+  useEffect(() => {
+    const root = rootRef.current; if (!root) return;
+    if (!live || typeof IntersectionObserver === "undefined") { root.classList.remove("sx-m"); return; }
+    root.classList.add("sx-m");
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("sxr-in"); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    const seen = new Set<Element>();
+    root.querySelectorAll<HTMLElement>(".sx-sec>h2,.sx-sec>.sx-sub,.sx-card,.sx-tile,.sx-stats,.sx-gal>button,.sx-quotes>*,.sx-faq details,.sx-hero .txt>*,.sx-cta>*,.sx-form").forEach((el, i) => {
+      if (seen.has(el)) return; seen.add(el);
+      const sib = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : i;
+      el.style.setProperty("--d", `${Math.min(sib, 8) * 70}ms`); el.classList.add("sxr"); io.observe(el);
+    });
+    return () => io.disconnect();
+  });
   const [page, setPage] = useState<Page>("home");
   const [q, setQ] = useState(""); const [tag, setTag] = useState(""); const [sort, setSort] = useState("");
   const [cmp, setCmp] = useState<string[]>([]); const [cart, setCart] = useState<Record<string, number>>({});
@@ -94,7 +127,7 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
   const nav: [Page, string][] = [["home", "Home"], ...pages.map((m) => [m, m === "catalogue" ? cat?.itemsLabel ?? modules[m].label : modules[m].label] as [Page, string])];
   const cur: Page = page === "home" || pages.includes(page as ModuleId) ? page : "home";
   const go = (p: Page) => { setPage(p); setDetail(""); try { document.querySelector(".sx")?.scrollIntoView({ block: "start" }); } catch {} };
-  const vars = { "--s-bg": t.bg, "--s-fg": t.fg, "--s-mut": t.mut, "--s-card": t.card, "--s-line": t.line, "--s-r": t.r, "--s-head": t.head, "--s-body": t.body, "--s-hw": t.hw, "--s-ls": t.ls, "--s-gap": t.gap, "--s-sec": t.sec, "--s-pad": t.pad, "--s-p": c.brandColor, "--s-onp": onColor(c.brandColor) } as React.CSSProperties;
+  const vars = { "--s-bg": t.bg, "--s-fg": t.fg, "--s-mut": t.mut, "--s-card": t.card, "--s-line": t.line, "--s-r": t.r, "--s-head": t.head, "--s-body": t.body, "--s-hw": t.hw, "--s-ls": t.ls, "--s-gap": t.gap, "--s-sec": t.sec, "--s-pad": t.pad, "--s-p": c.brandColor, "--s-dim": String((c.design.heroDim ?? 72) / 100), "--s-onp": onColor(c.brandColor) } as React.CSSProperties;
   const item = c.items.find((i) => i.id === detail);
   const cartLines = c.items.filter((i) => cart[i.id]); const cartCount = cartLines.reduce((n, i) => n + cart[i.id], 0);
   const motif = cat?.motif ?? "shapes";
@@ -153,18 +186,20 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
         <section className={`sx-hero ${L}`}>
           {L === "full" ? <Pic slot="hero" label={c.businessName} /> : null}
           <div className="txt">
-            <h1>{c.tagline}</h1><p className="lead">{c.about}</p>
+            <h1>{live && motion === "lively" ? c.tagline.split(" ").map((w, i) => <span key={i} className="sx-w" style={{ "--i": i } as React.CSSProperties}>{w}</span>) : c.tagline}</h1><p className="lead">{c.about}</p>
             <div className="sx-row"><button className="sx-btn" onClick={() => go(c.modules.find((m) => ["enquiries", "bookings", "appointments", "orders"].includes(m)) ?? pages[0] ?? "home")}>{c.cta}</button>
               {pages.includes("catalogue") && <button className="sx-btn ghost" onClick={() => go("catalogue")}>{label("catalogue")}</button>}</div>
           </div>
           {L !== "full" && L !== "minimal" && <Pic slot="hero" label={c.businessName} />}
         </section>);
       const sec: Record<string, React.ReactNode> = {
-        stats: c.stats.length > 0 && <div className="sx-stats">{c.stats.map((s) => <div key={s.id}><b>{s.value}</b><span>{s.label}</span></div>)}</div>,
+        stats: c.stats.length > 0 && <div className="sx-stats">{c.stats.map((s) => <div key={s.id}><Count v={s.value} on={live && motion === "lively"} /><span>{s.label}</span></div>)}</div>,
         explore: pages.length > 1 && <section className="sx-sec"><h2>Explore</h2><p className="sx-sub">Everything in one place.</p><div className="sx-grid">{pages.map((m) => <button key={m} className="sx-tile" onClick={() => go(m)}><b>{label(m)}</b><span>{modules[m].blurb}</span></button>)}</div></section>,
         items: pages.includes("catalogue") && c.items.length > 0 && <section className="sx-sec"><h2>{label("catalogue")}</h2><p className="sx-sub">A selection to start with.</p><div className={`sx-grid ${d.items}`}>{c.items.slice(0, d.items === "feature" ? 5 : 3).map((i) => card({ i, cta: "Details", onCta: () => setDetail(i.id) }))}</div></section>,
         gallery: pages.includes("gallery") && c.gallery.length > 0 && <section className="sx-sec"><h2>Gallery</h2><div className={`sx-gal ${d.gallery}`} style={{ marginTop: 14 }}>{c.gallery.slice(0, 4).map((g, n) => <button key={g.id} onClick={() => setLight(n)}><Pic slot={`gallery-${g.id}`} label={g.caption} /><p className="sx-cap">{g.caption}</p></button>)}</div></section>,
         reviews: pages.includes("testimonials") && c.testimonials.length > 0 && <section className="sx-sec"><h2>What customers say</h2><div className={`sx-grid sx-quotes ${d.reviews}`} style={{ marginTop: 14 }}>{c.testimonials.map((x) => <div key={x.id} className="sx-card sx-quote"><p>“{x.quote}”</p><span>{x.author}</span></div>)}</div></section>,
+        ticker: c.items.length >= 3 && <div className="sx-ticker" aria-hidden="true"><div className="tk">{[0, 1].map((n) => c.items.slice(0, 8).map((i) => <span key={`${n}-${i.id}`}>{i.title} <i>✦</i></span>))}</div></div>,
+        cta: <section className="sx-cta"><h2>Ready to get started?</h2><p style={{ opacity: .9 }}>Talk to {c.businessName} today.</p><button className="sx-btn" onClick={() => go(c.modules.find((m) => ["enquiries", "bookings", "appointments", "orders"].includes(m)) ?? pages[0] ?? "home")}>{c.cta}</button></section>,
         faq: c.faqs.length > 0 && <section className="sx-sec sx-faq"><h2>Questions</h2><div className={`sx-faqs ${d.faq}`} style={{ marginTop: 10 }}>{c.faqs.map((f) => <details key={f.id}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div></section>,
       };
       return (<>{hero}{d.order.map((k) => <div key={k}>{sec[k] || null}</div>)}</>);
@@ -209,7 +244,7 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
   };
   const cmpItems = c.items.filter((i) => cmp.includes(i.id));
   return (
-    <div className={`sx ${pub ? "sx-public" : ""} ${t.dark ? "sx-dark" : ""} ${!t.plain && c.theme === "aurora" ? "sx-aurora" : ""} ${!t.plain && c.theme === "midnight" ? "sx-midnight" : ""}`} style={vars}>
+    <div className={`sx ${pub ? "sx-public" : ""} ${t.dark ? "sx-dark" : ""} ${!t.plain && c.theme === "aurora" ? "sx-aurora" : ""} ${!t.plain && c.theme === "midnight" ? "sx-midnight" : ""} ${c.design.look ? `sx-look-${c.design.look}` : ""} ${live ? `sx-m-${motion}` : ""}`} style={vars} ref={rootRef}>
       <style>{siteCss}</style>
       {!pub && <div className="sx-note">Preview of your application. Forms are not active here. Items marked Sample need your own details.</div>}
       <div className={`sx-bar ${c.design.header}`}><button className="sx-brand" onClick={() => go("home")} aria-label={c.brand.showName ? undefined : c.businessName}><Mark c={c} head={t.head} />{(c.brand.showName || c.brand.logoMode === "none") && <span className="nm">{c.businessName}</span>}</button>

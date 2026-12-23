@@ -3,14 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import { Mark } from "./Logo";
 import { Field } from "./ui";
 import type { AppConfig } from "@/lib/engine/config";
-import { currencies, fontPairs, galleryLabels, galleryLayouts, headerLabels, headerStyles, heroLabels, heroLayouts, homeSectionLabels, homeSections, itemLabels, itemLayouts, palettes, resolveTheme } from "@/lib/engine/design";
+import { useAccount } from "@/lib/cloud";
+import { currencies, fontPairs, lookLabels, looks, motionLabels, motionLevels, proSections, galleryLabels, galleryLayouts, headerLabels, headerStyles, heroLabels, heroLayouts, homeSectionLabels, homeSections, itemLabels, itemLayouts, palettes, resolveTheme } from "@/lib/engine/design";
 import { analyticsSnippet, contactLinks, paypalId, paystackKey, trackingUrl } from "@/lib/engine/links";
 import { renderIconPng } from "@/lib/logo";
 import { uploadIcon, uploadImage } from "@/lib/images";
 
 type P = { c: AppConfig; set: (p: Partial<AppConfig>) => void; setImage: (slot: string, url: string | null) => void };
-const Chips = <T extends string>({ value, options, labels, onPick, label }: { value: T; options: readonly T[]; labels?: Record<string, string>; onPick: (v: T) => void; label: string }) => (
-  <div><span className="mb-2 block text-sm text-muted">{label}</span><div className="flex flex-wrap gap-2">{options.map((o) => <button type="button" key={o} aria-pressed={value === o} className={`chip ${value === o ? "chip-on" : ""}`} onClick={() => onPick(o)}>{labels?.[o] ?? o}</button>)}</div></div>
+const Chips = <T extends string>({ value, options, labels, onPick, label, pro = [], isPro = true }: { value: T; options: readonly T[]; labels?: Record<string, string>; onPick: (v: T) => void; label: string; pro?: readonly string[]; isPro?: boolean }) => (
+  <div><span className="mb-2 block text-sm text-muted">{label}</span><div className="flex flex-wrap gap-2">{options.map((o) => { const locked = !isPro && pro.includes(o); return <button type="button" key={o} aria-pressed={value === o} disabled={locked} title={locked ? "Part of Pro" : undefined} className={`chip ${value === o ? "chip-on" : ""}`} onClick={() => onPick(o)}>{labels?.[o] ?? o}{pro.includes(o) ? " · Pro" : ""}</button>; })}</div></div>
 );
 function Range({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (n: number) => void }) {
   return <label className="block text-sm text-muted"><span className="flex justify-between"><span>{label}</span><span className="font-mono">{value}</span></span><input type="range" className="mt-1 h-11 w-full accent-[var(--accent,#22d3ee)]" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} /></label>;
@@ -22,7 +23,7 @@ function Upload({ label, onFile, onClear, has }: { label: string; onFile: (f: Fi
 }
 
 export function LookPanel({ c, set }: P) {
-  const d = c.design; const up = (p: Partial<AppConfig["design"]>) => set({ design: { ...d, ...p } });
+  const isPro = useAccount().plan.pro; const d = c.design; const up = (p: Partial<AppConfig["design"]>) => set({ design: { ...d, ...p } });
   return (<>
     <Chips label="Style" value={c.theme} options={["editorial", "bold", "midnight", "aurora"] as const} labels={{ editorial: "Editorial", bold: "Bold", midnight: "Midnight", aurora: "Aurora" }} onPick={(theme) => set({ theme })} />
     <div><span className="mb-2 block text-sm text-muted">Colour palette</span><div className="flex flex-wrap gap-2">
@@ -34,27 +35,31 @@ export function LookPanel({ c, set }: P) {
       {Object.entries(fontPairs).map(([k, f]) => <button type="button" key={k} aria-pressed={d.font === k} className={`chip ${d.font === k ? "chip-on" : ""}`} style={{ fontFamily: f.head }} onClick={() => up({ font: k })}>{f.name}</button>)}</div></div>
     <Chips label="Corners" value={d.radius} options={["", "sharp", "soft", "round"] as const} labels={{ "": "From style", sharp: "Sharp", soft: "Soft", round: "Round" }} onPick={(radius) => up({ radius })} />
     <Chips label="Spacing" value={d.density} options={["compact", "cozy", "airy"] as const} labels={{ compact: "Compact", cozy: "Comfortable", airy: "Airy" }} onPick={(density) => up({ density })} />
-    <Chips label="Header" value={d.header} options={headerStyles} labels={headerLabels} onPick={(header) => up({ header })} />
-    <Chips label="Home page top" value={c.heroLayout} options={heroLayouts} labels={heroLabels} onPick={(heroLayout) => set({ heroLayout })} />
-    <Chips label="Items" value={d.items} options={itemLayouts} labels={itemLabels} onPick={(items) => up({ items })} />
+    <Chips label="Header" value={d.header} options={headerStyles} labels={headerLabels} pro={["floating"]} isPro={isPro} onPick={(header) => up({ header })} />
+    <Chips label="Home page top" value={c.heroLayout} options={heroLayouts} labels={heroLabels} pro={["spotlight"]} isPro={isPro} onPick={(heroLayout) => set({ heroLayout })} />
+    {c.heroLayout === "full" && <><Range label="Picture darkness (so the words stay easy to read)" value={d.heroDim} min={0} max={90} step={5} onChange={(heroDim) => up({ heroDim })} /><p className="-mt-2 text-xs text-muted">Add your own picture in “Home picture” above. It fills the whole top of your home page.</p></>}
+    <Chips label="Items" value={d.items} options={itemLayouts} labels={itemLabels} pro={["bento"]} isPro={isPro} onPick={(items) => up({ items })} />
     <Chips label="Gallery" value={d.gallery} options={galleryLayouts} labels={galleryLabels} onPick={(gallery) => up({ gallery })} />
     <Chips label="Reviews" value={d.reviews} options={["cards", "spotlight"] as const} labels={{ cards: "Cards", spotlight: "Spotlight" }} onPick={(reviews) => up({ reviews })} />
     <Chips label="Questions" value={d.faq} options={["list", "columns"] as const} labels={{ list: "One column", columns: "Two columns" }} onPick={(faq) => up({ faq })} />
+    <Chips label="Pro look" value={d.look} options={looks} labels={lookLabels} pro={["glass", "brutal", "aurora", "luxe"]} isPro={isPro} onPick={(look) => up({ look })} />
+    <Chips label="Motion effects" value={d.motion} options={motionLevels} labels={motionLabels} pro={["subtle", "lively"]} isPro={isPro} onPick={(motion) => up({ motion })} />
+    {!isPro && <p className="text-xs text-muted">Pro looks, motion effects and new layouts open with Pro. Picking a picture as your home background is free.</p>}
     <Field label="Brand colour"><div className="flex items-center gap-2"><input type="color" aria-label="Brand colour" className="h-12 w-20 rounded-xl border border-line bg-transparent p-1" value={c.brandColor} onChange={(e) => set({ brandColor: e.target.value })} /><span className="font-mono text-sm text-muted">{c.brandColor}</span></div></Field>
   </>);
 }
 
 export function OrderPanel({ c, set }: P) {
-  const d = c.design; const order = d.order;
+  const isPro = useAccount().plan.pro; const d = c.design; const order = d.order;
   const move = (i: number, by: number) => { const n = [...order]; const j = i + by; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; set({ design: { ...d, order: n } }); };
-  const hidden = homeSections.filter((k) => !order.includes(k));
+  const hidden = [...homeSections, ...proSections].filter((k) => !order.includes(k));
   return (<>
     <p className="text-sm text-muted">Choose which sections appear on your home page and in what order. A section also needs its content (for example a gallery needs pictures).</p>
     <ul className="space-y-2">{order.map((k, i) => <li key={k} className="flex items-center gap-2 rounded-xl border border-line p-2"><span className="min-w-0 flex-1 truncate pl-2 text-sm">{homeSectionLabels[k]}</span>
       <button type="button" className="chip" aria-label={`Move ${homeSectionLabels[k]} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
       <button type="button" className="chip" aria-label={`Move ${homeSectionLabels[k]} down`} disabled={i === order.length - 1} onClick={() => move(i, 1)}>↓</button>
       <button type="button" className="chip" onClick={() => set({ design: { ...d, order: order.filter((x) => x !== k) } })}>Hide</button></li>)}</ul>
-    {hidden.length > 0 && <div className="flex flex-wrap gap-2">{hidden.map((k) => <button type="button" key={k} className="chip" onClick={() => set({ design: { ...d, order: [...order, k] } })}>＋ Show {homeSectionLabels[k].toLowerCase()}</button>)}</div>}
+    {hidden.length > 0 && <div className="flex flex-wrap gap-2">{hidden.map((k) => { const isProSec = (proSections as readonly string[]).includes(k); return <button type="button" key={k} className="chip" disabled={isProSec && !isPro} title={isProSec && !isPro ? "Part of Pro" : undefined} onClick={() => set({ design: { ...d, order: [...order, k] } })}>＋ Show {homeSectionLabels[k].toLowerCase().replace(" (pro)", "")}{isProSec ? " · Pro" : ""}</button>; })}</div>}
   </>);
 }
 

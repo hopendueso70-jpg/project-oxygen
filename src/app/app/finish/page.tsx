@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Err, Head, Loading, useLoad } from "@/components/ui";
+import { useAccount } from "@/lib/cloud";
+import { proFeaturesUsed, withoutPro } from "@/lib/pro";
 import { buildDropPackage, buildProject, downloadZip, type ExportResult } from "@/lib/export/build";
 import { track } from "@/lib/analytics";
 import { store, type App, type Steps } from "@/lib/store";
@@ -22,23 +24,26 @@ function Finish({ app }: { app: App }) {
   const [pkg, setPkg] = useState<ExportResult | null>(null); const [dropBusy, setDropBusy] = useState(false);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [msg, setMsg] = useState("");
   const [saveErr, setSaveErr] = useState("");
+  const acc = useAccount(); const proUsed = proFeaturesUsed(app.config);
+  // Free accounts download the free version of the design. Pro accounts download everything they chose.
+  const outCfg = acc.plan.pro ? app.config : withoutPro(app.config);
   const done = CHECKS.filter(([k]) => steps[k]).length;
 
   async function persist(next: Steps, u = url) { setSteps(next); setSaveErr(""); try { await store.saveDelivery(app.id, next, u.trim()); } catch (e) { setSaveErr((e as Error).message); } }
   const toggle = (k: string) => persist({ ...steps, [k]: !steps[k] });
   useEffect(() => { if (!app.delivery.completed) store.saveDelivery(app.id, { ...app.delivery, completed: true }, app.liveUrl ?? "").catch(() => {}); /* eslint-disable-next-line */ }, []);
   useEffect(() => { track("finish_opened"); }, []);
-  useEffect(() => { buildProject(app.config).then(setPkg).catch(() => {}); }, [app.config]);
+  useEffect(() => { buildProject(outCfg).then(setPkg).catch(() => {}); /* eslint-disable-next-line */ }, [app.config, acc.plan.pro]);
 
   async function download() {
     setBusy(true); setError(""); setMsg("");
-    try { const r = pkg ?? (await buildProject(app.config)); setPkg(r); downloadZip(r); track("source_downloaded"); setMsg(`Downloaded ${r.zipName}. Check your Downloads folder.`); await persist({ ...steps, downloaded: true }); }
+    try { const r = pkg ?? (await buildProject(outCfg)); setPkg(r); downloadZip(r); track("source_downloaded"); setMsg(`Downloaded ${r.zipName}. Check your Downloads folder.`); await persist({ ...steps, downloaded: true }); }
     catch (e) { setError("The source code could not be prepared: " + (e as Error).message); }
     setBusy(false);
   }
   async function downloadDrop() {
     setDropBusy(true); setError(""); setMsg("");
-    try { const r = await buildDropPackage(app.config); downloadZip(r); track("drop_package_downloaded"); setMsg(`Downloaded ${r.zipName}. Extract it, then drag the extracted folder onto your host (Step 2).`); await persist({ ...steps, downloaded: true }); }
+    try { const r = await buildDropPackage(outCfg); downloadZip(r); track("drop_package_downloaded"); setMsg(`Downloaded ${r.zipName}. Extract it, then drag the extracted folder onto your host (Step 2).`); await persist({ ...steps, downloaded: true }); }
     catch (e) { setError("The website folder could not be prepared: " + (e as Error).message); }
     setDropBusy(false);
   }
@@ -52,6 +57,7 @@ function Finish({ app }: { app: App }) {
   const tree = pkg?.files ?? [];
   return (<>
     <Head title="Your application is ready" sub={`${app.config.businessName}: download your website, then put it online yourself by dragging it onto a free host. This takes about 10 minutes.`} />
+    {proUsed.length > 0 && !acc.plan.pro && <p role="status" className="card mb-3 text-sm text-muted">Your design uses {proUsed.join(", ")}, which are part of Pro. The download will use the free version of your design. Sign in with a Pro account to download all of it.</p>}
     <Err msg={error} />{msg && <p role="status" className="card mb-3 border-cyan/40 text-sm text-cyan">{msg}</p>}
 
     <section className="card border-accent/50">

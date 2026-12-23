@@ -34,19 +34,26 @@ export const fontIds = Object.keys(fontPairs);
 export const radii = { sharp: "2px", soft: "10px", round: "26px" } as const;
 export const densities = { compact: { gap: "10px", sec: "28px", pad: "20px" }, cozy: { gap: "16px", sec: "44px", pad: "28px" }, airy: { gap: "24px", sec: "76px", pad: "44px" } } as const;
 
-export const heroLayouts = ["split", "reverse", "full", "centered", "minimal"] as const;
-export const itemLayouts = ["grid", "list", "feature", "compact"] as const;
+export const heroLayouts = ["split", "reverse", "full", "centered", "minimal", "spotlight"] as const;
+export const itemLayouts = ["grid", "list", "feature", "compact", "bento"] as const;
 export const galleryLayouts = ["grid", "mosaic", "strip"] as const;
 export const reviewLayouts = ["cards", "spotlight"] as const;
 export const faqLayouts = ["list", "columns"] as const;
-export const headerStyles = ["bar", "light", "centered"] as const;
+export const headerStyles = ["bar", "light", "centered", "floating"] as const;
 export const homeSections = ["stats", "explore", "items", "gallery", "reviews", "faq"] as const;
-export type HomeSection = (typeof homeSections)[number];
-export const homeSectionLabels: Record<HomeSection, string> = { stats: "Numbers", explore: "Page shortcuts", items: "Featured items", gallery: "Gallery", reviews: "Customer reviews", faq: "Questions and answers" };
-export const heroLabels: Record<(typeof heroLayouts)[number], string> = { split: "Picture right", reverse: "Picture left", full: "Full picture", centered: "Centred", minimal: "Words only" };
-export const itemLabels: Record<(typeof itemLayouts)[number], string> = { grid: "Grid", list: "List", feature: "Feature first", compact: "Compact" };
+/** Extra home sections that belong to Pro. They are never in a new app's default order. */
+export const proSections = ["ticker", "cta"] as const;
+export const allSections = [...homeSections, ...proSections] as const;
+export type HomeSection = (typeof allSections)[number];
+export const looks = ["", "glass", "brutal", "aurora", "luxe"] as const;
+export const lookLabels: Record<(typeof looks)[number], string> = { "": "Standard", glass: "Glass", brutal: "Neo-brutal", aurora: "Aurora glow", luxe: "Luxe minimal" };
+export const motionLevels = ["off", "subtle", "lively"] as const;
+export const motionLabels: Record<(typeof motionLevels)[number], string> = { off: "Off", subtle: "Subtle", lively: "Lively" };
+export const homeSectionLabels: Record<HomeSection, string> = { stats: "Numbers", explore: "Page shortcuts", items: "Featured items", gallery: "Gallery", reviews: "Customer reviews", faq: "Questions and answers", ticker: "Scrolling ticker (Pro)", cta: "Call-to-action banner (Pro)" };
+export const heroLabels: Record<(typeof heroLayouts)[number], string> = { split: "Picture right", reverse: "Picture left", full: "Picture as background", centered: "Centred", minimal: "Words only", spotlight: "Spotlight" };
+export const itemLabels: Record<(typeof itemLayouts)[number], string> = { grid: "Grid", list: "List", feature: "Feature first", compact: "Compact", bento: "Bento boxes" };
 export const galleryLabels: Record<(typeof galleryLayouts)[number], string> = { grid: "Square grid", mosaic: "Mosaic", strip: "Scrolling strip" };
-export const headerLabels: Record<(typeof headerStyles)[number], string> = { bar: "Colour bar", light: "Light", centered: "Centred" };
+export const headerLabels: Record<(typeof headerStyles)[number], string> = { bar: "Colour bar", light: "Light", centered: "Centred", floating: "Floating pill" };
 
 export const currencies = ["₦", "$", "£", "€", "GH₵", "KSh", "R", "CFA"] as const;
 
@@ -86,7 +93,7 @@ export function pickDesign(seed: string, category: string): Pick<AppConfig, "des
     design: {
       palette, font, radius: pick(["sharp", "soft", "round"] as const, h >>> 7), density: pick(["cozy", "cozy", "airy", "compact"] as const, h >>> 9),
       items: pick(pool.items, h >>> 11), gallery: pick(galleryLayouts, h >>> 13), reviews: pick(reviewLayouts, h >>> 15), faq: pick(faqLayouts, h >>> 17),
-      header: pick(headerStyles, h >>> 19), order: [...homeSections],
+      header: pick(["bar", "light", "centered"] as const, h >>> 19), order: [...homeSections], look: "", motion: "off", heroDim: 72,
     },
   };
 }

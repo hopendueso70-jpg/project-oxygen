@@ -6,7 +6,7 @@ export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
       <img src="/icons/icon-192.png" alt="" width={30} height={30} className="rounded-lg" />
-      <span>Project <span className="text-accent">Oxygen</span></span>
+      <span className="text-accent">Oxygen</span>
     </Link>
   );
 }
