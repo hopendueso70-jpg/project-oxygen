@@ -37,6 +37,13 @@ const payments = z.object({
   paystack: text(120).default(""), paystackCurrency: z.enum(["NGN", "GHS", "ZAR", "KES", "USD"]).default("NGN"),
   paypal: text(120).default(""), paypalCurrency: z.enum(["USD", "EUR", "GBP", "CAD", "AUD"]).default("USD"), paypalRate: z.number().min(0.0001).max(10_000_000).default(1),
 });
+export const dietTags = ["Vegan", "Vegetarian", "Halal", "Gluten-free", "Dairy-free", "Nut-free", "Kosher", "Sugar-free"] as const;
+const store = z.object({
+  shareLink: z.boolean().default(false),
+  payOnDelivery: z.boolean().default(false),
+  deliveryName: text(80).default(""), deliveryPhone: z.string().regex(/^\+?[0-9 ()-]{0,24}$/).default(""), deliveryNote: text(200).default(""),
+  banks: z.array(z.object({ id, bank: text(60), accountName: text(80), accountNumber: text(30) })).max(4).default([]),
+});
 const analytics = z.object({ kind: z.enum(["none", "umami", "ga4"]).default("none"), id: text(60).default("") });
 
 const base = z.object({
@@ -54,13 +61,13 @@ const base = z.object({
   heroLayout: z.enum(heroLayouts).default("split"),
   heroPrompt: text(400).default(""),
   modules: z.array(z.enum(moduleIds)).min(1),
-  items: z.array(z.object({ id, title: text(80), description: text(300), price: text(40), tag: text(30), meta: text(60), imagePrompt: text(300).default(""), sample: z.boolean().default(false) })).max(100).default([]),
+  items: z.array(z.object({ id, title: text(80), description: text(300), price: text(40), tag: text(30), meta: text(60), imagePrompt: text(300).default(""), sample: z.boolean().default(false), diet: z.array(z.enum(dietTags)).max(8).default([]) })).max(100).default([]),
   gallery: z.array(z.object({ id, caption: text(80), imagePrompt: text(300).default("") })).max(20).default([]),
   faqs: z.array(z.object({ id, q: text(120), a: text(400) })).max(8).default([]),
   stats: z.array(z.object({ id, label: text(30), value: text(20) })).max(4).default([]),
   testimonials: z.array(z.object({ id, quote: text(300), author: text(60) })).max(6).default([]),
   team: z.array(z.object({ id, name: text(60), role: text(60) })).max(8).default([]),
-  design: design.prefault({}), brand: brand.prefault({}), contact: contact.prefault({}), seo: seo.prefault({}), analytics: analytics.prefault({}), payments: payments.prefault({}), trackingSheet: text(600).default(""),
+  design: design.prefault({}), brand: brand.prefault({}), contact: contact.prefault({}), seo: seo.prefault({}), analytics: analytics.prefault({}), payments: payments.prefault({}), store: store.prefault({}), trackingSheet: text(600).default(""),
   currency: text(6).default(""),
   images: z.record(z.string().max(40), safeImage).default({}).refine((r) => Object.keys(r).length <= 160, "Too many images"),
 });

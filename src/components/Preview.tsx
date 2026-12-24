@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { categories, modules } from "@/lib/engine/catalog";
 import { resolveTheme } from "@/lib/engine/design";
 import { contactLinks, digits, findTracking, floatingLink, fmtPrice, paypalId, paystackKey, parseCsv, trackingUrl } from "@/lib/engine/links";
-import type { AppConfig, Item, ModuleId } from "@/lib/engine/config";
+import { dietTags, type AppConfig, type Item, type ModuleId } from "@/lib/engine/config";
 import { Art } from "./Art";
 import { Mark, onColor } from "./Logo";
 import { PayBox } from "./Pay";
@@ -50,13 +50,13 @@ function Track({ sheet }: { sheet: string }) {
     {st.s === "found" && <p className="sx-msg" role="status"><b>{st.status || "Found"}</b>{st.details ? <><br />{st.details}</> : null}</p>}</form>;
 }
 type Line = { i: Item; qty: number };
-function FormBox({ c, kind, fields = [], intro, button, prefill, lines, onSubmit, onSent }: { c: AppConfig; kind: Kind; fields?: ("item" | "date" | "time" | "guests")[]; intro?: React.ReactNode; button: string; prefill: string; lines: Line[]; onSubmit?: Submit; onSent: () => void }) {
+function FormBox({ c, kind, fields = [], intro, button, prefill, lines, note = "", onSubmit, onSent }: { note?: string; c: AppConfig; kind: Kind; fields?: ("item" | "date" | "time" | "guests")[]; intro?: React.ReactNode; button: string; prefill: string; lines: Line[]; onSubmit?: Submit; onSent: () => void }) {
   const [state, setState] = useState<{ s: "idle" | "busy" | "done" | "err"; m?: string }>({ s: "idle" });
   const [serviceId, setServiceId] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   function collect() {
     const f = new FormData(formRef.current!); const g = (k: string) => String(f.get(k) ?? "").trim();
-    const text = [g("message"), serviceId && `Item: ${c.items.find((i) => i.id === serviceId)?.title}`, g("date") && `Date: ${g("date")}`, g("time") && `Time: ${g("time")}`, g("guests") && `People: ${g("guests")}`,
+    const text = [g("message"), note, serviceId && `Item: ${c.items.find((i) => i.id === serviceId)?.title}`, g("date") && `Date: ${g("date")}`, g("time") && `Time: ${g("time")}`, g("guests") && `People: ${g("guests")}`,
       kind === "order" ? lines.map((l) => `${l.qty} x ${l.i.title}${l.i.price ? ` (${fmtPrice(l.i.price, c.currency)})` : ""}`).join("\n") : ""].filter(Boolean).join("\n");
     return { hp: g("website"), name: g("name"), contact: g("contact"), text };
   }
@@ -122,7 +122,7 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
   const [q, setQ] = useState(""); const [tag, setTag] = useState(""); const [sort, setSort] = useState("");
   const [cmp, setCmp] = useState<string[]>([]); const [cart, setCart] = useState<Record<string, number>>({});
   const [detail, setDetail] = useState<string>(""); const [light, setLight] = useState(-1); const [showCmp, setShowCmp] = useState(false);
-  const [prefill, setPrefill] = useState(""); const [paid, setPaid] = useState("");
+  const [prefill, setPrefill] = useState(""); const [paid, setPaid] = useState(""); const [diet, setDiet] = useState(""); const [how, setHow] = useState(""); const [shared, setShared] = useState("");
   const pages = c.modules.filter((m) => m !== "search") as ModuleId[];
   const nav: [Page, string][] = [["home", "Home"], ...pages.map((m) => [m, m === "catalogue" ? cat?.itemsLabel ?? modules[m].label : modules[m].label] as [Page, string])];
   const cur: Page = page === "home" || pages.includes(page as ModuleId) ? page : "home";
@@ -138,10 +138,11 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
 
   const tags = useMemo(() => [...new Set(c.items.map((i) => i.tag).filter(Boolean))], [c.items]);
   const shown = useMemo(() => {
-    let l = c.items.filter((i) => (!tag || i.tag === tag) && `${i.title} ${i.description} ${i.tag} ${i.meta}`.toLowerCase().includes(q.toLowerCase()));
+    let l = c.items.filter((i) => (!tag || i.tag === tag) && (!diet || (i.diet as string[]).includes(diet)) && `${i.title} ${i.description} ${i.tag} ${i.meta}`.toLowerCase().includes(q.toLowerCase()));
     if (sort) l = [...l].sort((a, b) => ((num(a.price) ?? Infinity) - (num(b.price) ?? Infinity)) * (sort === "up" ? 1 : -1));
     return l;
-  }, [c.items, q, tag, sort]);
+  }, [c.items, q, tag, sort, diet]);
+  const dietsUsed = useMemo(() => dietTags.filter((t) => c.items.some((i) => (i.diet as string[]).includes(t))), [c.items]);
 
   const card = ({ i, cta, onCta, compare }: { i: Item; cta?: string; onCta?: () => void; compare?: boolean }) => (
     <article key={i.id} className="sx-card">
@@ -150,6 +151,7 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
       </button>
       <div className="body">
         {i.tag && <span className="sx-tag">{i.tag}</span>}<h3>{i.title}</h3>
+        {i.diet.length > 0 && <p className="d" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{i.diet.map((t) => <span key={t} className="sx-tag">{t}</span>)}</p>}
         {i.meta && <p className="d">{i.meta}</p>}<p className="d">{i.description}</p>
         <div style={{ marginTop: "auto", paddingTop: 10, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
           <Price i={i} />
@@ -165,7 +167,7 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
   const addBtn = (i: Item) => ordering ? { cta: "Add", onCta: () => setCart({ ...cart, [i.id]: (cart[i.id] ?? 0) + 1 }) } : { cta: "Enquire", onCta: () => enquire(i) };
 
   const lines: Line[] = cartLines.map((i) => ({ i, qty: cart[i.id] }));
-  const Form = (p: { kind: Kind; fields?: ("item" | "date" | "time" | "guests")[]; intro?: React.ReactNode; button: string }) => <FormBox key={p.kind} c={c} prefill={prefill} lines={lines} onSubmit={onSubmit} onSent={() => setCart({})} {...p} />;
+  const Form = (p: { kind: Kind; fields?: ("item" | "date" | "time" | "guests")[]; intro?: React.ReactNode; button: string }) => <FormBox key={p.kind} c={c} prefill={prefill} lines={lines} note={how} onSubmit={onSubmit} onSent={() => setCart({})} {...p} />;
 
   const links = contactLinks(c); const flt = floatingLink(c);
   const contactBlock = (
@@ -212,6 +214,7 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
         {c.items.length === 0 ? <p className="sx-msg">{modules[cm].empty}</p> : (<>
           {c.modules.includes("search") && cm === "catalogue" && <div className="sx-tools"><input className="sx-in" type="search" placeholder="Search" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
             <select className="sx-in" style={{ flex: "0 1 190px" }} aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}><option value="">Sort: featured</option><option value="up">Price: low to high</option><option value="down">Price: high to low</option></select></div>}
+          {cm === "catalogue" && dietsUsed.length > 0 && <div className="sx-tools" aria-label="Dietary filter">{["", ...dietsUsed].map((x) => <button key={x || "any"} className="sx-chip" aria-pressed={diet === x} onClick={() => setDiet(x)}>{x || "Any diet"}</button>)}</div>}
           {c.modules.includes("search") && cm === "catalogue" && tags.length > 1 && <div className="sx-tools">{["", ...tags].map((x) => <button key={x || "all"} className="sx-chip" aria-pressed={tag === x} onClick={() => setTag(x)}>{x || "All"}</button>)}</div>}
           <div className={`sx-grid ${c.design.items}`}>{(cm === "catalogue" ? shown : c.items).map((i) => card({ i, compare: cm === "catalogue", ...(cta ? { cta, onCta: () => { setPrefill(`${cta}: ${i.title}`); go(c.modules.includes("enquiries") ? "enquiries" : c.modules.includes("bookings") ? "bookings" : "contact"); } } : addBtn(i)) }))}</div>
           {shown.length === 0 && cm === "catalogue" && <p className="sx-msg">Nothing matches your search.</p>}
@@ -228,6 +231,10 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
           <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{i.title}</span>
           <span style={{ display: "flex", alignItems: "center", gap: 6 }}><button className="sx-chip" aria-label="Remove one" onClick={() => setCart({ ...cart, [i.id]: cart[i.id] - 1 })}>−</button><b>{cart[i.id]}</b><button className="sx-chip" aria-label="Add one" onClick={() => setCart({ ...cart, [i.id]: cart[i.id] + 1 })}>+</button></span></div>)}
           {(() => { const ps = cartLines.map((i) => num(i.price)); const ok = ps.every((p) => p !== null); const total = cartLines.reduce((s, i) => s + (num(i.price) ?? 0) * cart[i.id], 0); const pre = c.currency || (cartLines[0].price.match(/^[^\d]*/)?.[0] ?? ""); return <p style={{ marginTop: 6 }}><b>{ok ? `Total: ${pre}${total.toLocaleString()}` : "Total: confirmed by the business"}</b></p>; })()}</div></div>)}
+      {cartLines.length > 0 && (c.store.payOnDelivery || c.store.banks.length > 0 || c.store.deliveryName || c.store.deliveryPhone) && <div className="sx-card" style={{ marginBottom: 18 }}><div className="body">
+        {(c.store.deliveryName || c.store.deliveryPhone) && <p><b>Delivery:</b> {c.store.deliveryName}{c.store.deliveryPhone && <> · <a href={`tel:${c.store.deliveryPhone.replace(/[^0-9+]/g, "")}`}>{c.store.deliveryPhone}</a></>}{c.store.deliveryNote && <><br />{c.store.deliveryNote}</>}</p>}
+        {c.store.banks.length > 0 && <div><b>Pay by bank transfer</b>{c.store.banks.filter((b) => b.bank || b.accountNumber).map((b) => <p key={b.id} style={{ overflowWrap: "anywhere" }}>{b.bank} · {b.accountName} · <b>{b.accountNumber}</b></p>)}<p className="d" style={{ fontSize: 13 }}>Pay at your own risk. Confirm the account details with the seller before you send money.</p></div>}
+        {(c.store.payOnDelivery || c.store.banks.length > 0) && <div className="sx-tools" role="group" aria-label="How will you pay">{[...(c.store.payOnDelivery ? ["Pay on delivery"] : []), ...(c.store.banks.length ? ["Bank transfer"] : []), "Other"].map((x) => <button key={x} className="sx-chip" aria-pressed={how === `Payment: ${x}`} onClick={() => setHow(how === `Payment: ${x}` ? "" : `Payment: ${x}`)}>{x}</button>)}</div>}</div></div>}
       {(() => { const ps = cartLines.map((i) => num(i.price)); const ok = cartLines.length > 0 && ps.every((p) => p !== null); const total = ok ? cartLines.reduce((s, i) => s + (num(i.price) ?? 0) * cart[i.id], 0) : 0;
         const summary = cartLines.map((i) => `${cart[i.id]} x ${i.title}`).join(", ");
         return cartLines.length > 0 && (paystackKey(c) || paypalId(c)) ? <div style={{ marginBottom: 22 }}><PayBox c={c} total={total} summary={summary} onPaid={async (p) => {
@@ -251,7 +258,7 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
         {ordering && <button className="sx-cartbtn" onClick={() => go("orders")} aria-label={`Basket, ${cartCount} items`}>Basket {cartCount}</button>}</div>
       <nav className={`sx-nav ${c.design.header === "centered" ? "center" : ""}`} aria-label="Site">{nav.map(([k, l]) => <button key={k} aria-current={cur === k ? "page" : undefined} onClick={() => go(k)}>{l}</button>)}</nav>
       <div className="sx-wrap"><div key={cur} className="sx-rise">{body()}</div></div>
-      <footer className="sx-foot"><b style={{ color: t.fg }}>{c.businessName}</b>{c.location && <span>{c.location}</span>}{c.hours && <span>{c.hours}</span>}{links.length > 0 && <span className="sx-soc">{links.map((l) => <a key={l.key} href={l.href} target={l.href.startsWith("https") ? "_blank" : undefined} rel="noopener noreferrer">{l.label}</a>)}</span>}{pub && credit && <span>Made with Oxygen</span>}</footer>
+      <footer className="sx-foot"><b style={{ color: t.fg }}>{c.businessName}</b>{c.store.shareLink && <button type="button" className="sx-chip" onClick={async () => { const u = c.seo.siteUrl.trim() || (typeof location !== "undefined" ? location.origin + location.pathname : ""); try { if (navigator.share) { await navigator.share({ title: c.businessName, url: u }); } else { await navigator.clipboard.writeText(u); setShared("Link copied"); setTimeout(() => setShared(""), 2500); } } catch {} }}>{shared || "Share this store"}</button>}{c.location && <span>{c.location}</span>}{c.hours && <span>{c.hours}</span>}{links.length > 0 && <span className="sx-soc">{links.map((l) => <a key={l.key} href={l.href} target={l.href.startsWith("https") ? "_blank" : undefined} rel="noopener noreferrer">{l.label}</a>)}</span>}{pub && credit && <span>Made with Oxygen</span>}</footer>
       {flt && <a className="sx-float" href={flt.href} target={flt.href.startsWith("https") ? "_blank" : undefined} rel="noopener noreferrer" aria-label={flt.key === "whatsapp" ? "Chat on WhatsApp" : flt.key === "phone" ? "Call us" : "Email us"}>{flt.key === "whatsapp" ? "Chat" : flt.key === "phone" ? "Call" : "Email"}</a>}
       {item && <div className="sx-modal" onClick={() => setDetail("")}><div className="sx-sheet" role="dialog" aria-modal="true" aria-label={item.title} onClick={(e) => e.stopPropagation()}>
         <button className="sx-x" aria-label="Close" onClick={() => setDetail("")}>×</button><Pic slot={`item-${item.id}`} label={item.title} />

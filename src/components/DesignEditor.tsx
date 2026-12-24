@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Mark } from "./Logo";
 import { Field } from "./ui";
-import type { AppConfig } from "@/lib/engine/config";
+import { newId, type AppConfig } from "@/lib/engine/config";
 import { useAccount } from "@/lib/cloud";
 import { currencies, fontPairs, lookLabels, looks, motionLabels, motionLevels, proSections, galleryLabels, galleryLayouts, headerLabels, headerStyles, heroLabels, heroLayouts, homeSectionLabels, homeSections, itemLabels, itemLayouts, palettes, resolveTheme } from "@/lib/engine/design";
 import { analyticsSnippet, contactLinks, paypalId, paystackKey, trackingUrl } from "@/lib/engine/links";
@@ -166,6 +166,27 @@ export function PaymentsPanel({ c, set }: P) {
       <Chips label="PayPal charges in" value={p.paypalCurrency} options={["USD", "EUR", "GBP", "CAD", "AUD"] as const} onPick={(paypalCurrency) => up({ paypalCurrency })} />
       <Field label={`Exchange rate: how many ${c.currency || "of your currency units"} equal 1 ${p.paypalCurrency}? Use 1 if your prices are already in ${p.paypalCurrency}.`}><input className="input" inputMode="decimal" value={String(p.paypalRate)} onChange={(e) => { const n = parseFloat(e.target.value); up({ paypalRate: Number.isFinite(n) && n > 0 ? n : 1 }); }} /></Field>
       <p className="text-xs text-muted">PayPal cannot charge in naira, so prices are converted with your rate. Update the rate yourself when it changes. Get the Client ID in <A href="https://developer.paypal.com/dashboard/applications">PayPal Developer → Apps &amp; Credentials</A> (use Sandbox to test, then Live).</p></div>
+  </>);
+}
+
+export function StorePanel({ c, set }: P) {
+  const isPro = useAccount().plan.pro; const st = c.store; const up = (x: Partial<AppConfig["store"]>) => set({ store: { ...st, ...x } });
+  const tog = (label: string, on: boolean, f: (v: boolean) => void) => <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="h-5 w-5" disabled={!isPro} checked={on} onChange={(e) => f(e.target.checked)} />{label}</label>;
+  return (<>
+    {!isPro && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">These store extras are part of <b>Pro</b>. Sign in to a Pro account to turn them on. They are removed from downloads made on a free account.</p>}
+    {tog("Show a “Share this store” button on the website", st.shareLink, (shareLink) => up({ shareLink }))}
+    {tog("Let customers choose pay on delivery", st.payOnDelivery, (payOnDelivery) => up({ payOnDelivery }))}
+    <div className="space-y-3 rounded-xl border border-line p-3"><b>Delivery partner</b>
+      <Field label="Name of your delivery partner or rider"><input className="input" disabled={!isPro} maxLength={80} value={st.deliveryName} onChange={(e) => up({ deliveryName: e.target.value })} /></Field>
+      <Field label="Their phone number"><input className="input" disabled={!isPro} inputMode="tel" maxLength={24} value={st.deliveryPhone} onChange={(e) => up({ deliveryPhone: e.target.value.replace(/[^0-9+ ()-]/g, "") })} /></Field>
+      <Field label="Delivery note (areas, fee, time)"><input className="input" disabled={!isPro} maxLength={200} value={st.deliveryNote} onChange={(e) => up({ deliveryNote: e.target.value })} /></Field></div>
+    <div className="space-y-3 rounded-xl border border-line p-3"><b>Bank accounts for transfers</b>
+      {st.banks.map((b) => <div key={b.id} className="grid gap-2 sm:grid-cols-3">
+        <input className="input" aria-label="Bank" placeholder="Bank" disabled={!isPro} maxLength={60} value={b.bank} onChange={(e) => up({ banks: st.banks.map((x) => x.id === b.id ? { ...x, bank: e.target.value } : x) })} />
+        <input className="input" aria-label="Account name" placeholder="Account name" disabled={!isPro} maxLength={80} value={b.accountName} onChange={(e) => up({ banks: st.banks.map((x) => x.id === b.id ? { ...x, accountName: e.target.value } : x) })} />
+        <div className="flex gap-2"><input className="input" aria-label="Account number" placeholder="Account number" inputMode="numeric" disabled={!isPro} maxLength={30} value={b.accountNumber} onChange={(e) => up({ banks: st.banks.map((x) => x.id === b.id ? { ...x, accountNumber: e.target.value.replace(/[^0-9 -]/g, "") } : x) })} /><button type="button" className="btn-2" aria-label="Remove bank" onClick={() => up({ banks: st.banks.filter((x) => x.id !== b.id) })}>✕</button></div></div>)}
+      {st.banks.length < 4 && <button type="button" className="btn-2 w-full" disabled={!isPro} onClick={() => up({ banks: [...st.banks, { id: newId(), bank: "", accountName: "", accountNumber: "" }] })}>＋ Add a bank account</button>}
+      <p className="text-xs text-muted">Customers will see these details with a note: “Pay at your own risk. Confirm the account details with the seller before you send money.”</p></div>
   </>);
 }
 

@@ -9,6 +9,12 @@ export function proFeaturesUsed(c: AppConfig): string[] {
   if (d.items === "bento") out.push("Bento items");
   if (d.header === "floating") out.push("the floating header");
   if (d.order.some((k) => k === "ticker" || k === "cta")) out.push("Pro home sections");
+  const st = c.store;
+  if (st.shareLink) out.push("Share store link");
+  if (st.payOnDelivery) out.push("Pay on delivery");
+  if (st.deliveryName || st.deliveryPhone) out.push("a delivery partner");
+  if (st.banks.length) out.push("bank accounts");
+  if (c.items.some((i) => i.diet.length)) out.push("dietary tags");
   return out;
 }
 
@@ -17,6 +23,8 @@ export function withoutPro(c: AppConfig): AppConfig {
   const d = c.design;
   return {
     ...c,
+    store: { shareLink: false, payOnDelivery: false, deliveryName: "", deliveryPhone: "", deliveryNote: "", banks: [] },
+    items: c.items.map((i) => ({ ...i, diet: [] })),
     heroLayout: c.heroLayout === "spotlight" ? "split" : c.heroLayout,
     design: {
       ...d, look: "", motion: "off", items: d.items === "bento" ? "grid" : d.items, header: d.header === "floating" ? "bar" : d.header,

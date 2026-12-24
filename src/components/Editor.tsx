@@ -6,7 +6,9 @@ import { uploadImage, type Aspect } from "@/lib/images";
 import { Art } from "./Art";
 import { Field } from "./ui";
 import { AiPanel } from "./AiPanel";
-import { ContactPanel, PaymentsPanel, TrackingPanel, LogoPanel, LookPanel, OrderPanel, PricePanel, ShareAndStats } from "./DesignEditor";
+import { dietTags } from "@/lib/engine/config";
+import { useAccount } from "@/lib/cloud";
+import { ContactPanel, StorePanel, PaymentsPanel, TrackingPanel, LogoPanel, LookPanel, OrderPanel, PricePanel, ShareAndStats } from "./DesignEditor";
 
 type Props = { value: AppConfig; onChange: (c: AppConfig) => void };
 const Section = ({ title, hint, children, open }: { title: string; hint?: string; children: React.ReactNode; open?: boolean }) => (
@@ -41,6 +43,7 @@ function Slot({ c, slot, onImage, label }: { c: AppConfig; slot: string; onImage
 }
 
 export function Editor({ value: c, onChange }: Props) {
+  const isPro = useAccount().plan.pro;
   const latest = useRef(c); latest.current = c;
   const set = (p: Partial<AppConfig>) => onChange({ ...c, ...p });
   const setImage = (slot: string, url: string | null) => { const cur = latest.current; const images = { ...cur.images }; if (url) images[slot] = url; else delete images[slot]; onChange({ ...cur, images }); };
@@ -73,6 +76,8 @@ export function Editor({ value: c, onChange }: Props) {
 
       <Section title="Online payments" hint="PayPal and Paystack buttons on your Orders page"><PaymentsPanel c={c} set={set} setImage={setImage} /></Section>
 
+      <Section title="Store extras (Pro)" hint="Delivery, pay on delivery, bank accounts, share link"><StorePanel c={c} set={set} setImage={setImage} /></Section>
+
       <Section title="Order tracking" hint="Let customers check an order status"><TrackingPanel c={c} set={set} setImage={setImage} /></Section>
 
       <Section title="Prices and currency"><PricePanel c={c} set={set} setImage={setImage} /></Section>
@@ -103,9 +108,10 @@ export function Editor({ value: c, onChange }: Props) {
               <Field label="Type"><input className="input" maxLength={30} value={i.tag} onChange={(e) => upd("items", i.id, { tag: e.target.value, sample: false })} /></Field>
               <Field label="Place or date"><input className="input" maxLength={60} value={i.meta} onChange={(e) => upd("items", i.id, { meta: e.target.value, sample: false })} /></Field>
             </div>
+            <div><span className="mb-2 block text-sm text-muted">Dietary tags (food and retail) {!isPro && <b>· Pro</b>}</span><div className="flex flex-wrap gap-2">{dietTags.map((t) => { const on = i.diet.includes(t); return <button type="button" key={t} disabled={!isPro} aria-pressed={on} className={`chip ${on ? "chip-on" : ""}`} onClick={() => upd("items", i.id, { diet: on ? i.diet.filter((x) => x !== t) : [...i.diet, t], sample: false })}>{t}</button>; })}</div></div>
             <Del onClick={() => del("items", i.id)} />
           </div>))}
-        {c.items.length < 100 && <button type="button" className="btn-2 w-full" onClick={() => set({ items: [...c.items, { id: newId(), title: "New item", description: "", price: "", tag: "", meta: "", imagePrompt: imagePromptFor(c.category, "New item", c.businessName), sample: false }] })}>＋ Add item</button>}
+        {c.items.length < 100 && <button type="button" className="btn-2 w-full" onClick={() => set({ items: [...c.items, { id: newId(), title: "New item", description: "", price: "", tag: "", meta: "", imagePrompt: imagePromptFor(c.category, "New item", c.businessName), sample: false, diet: [] }] })}>＋ Add item</button>}
       </Section>
 
       <Section title="Gallery" hint={`${c.gallery.length} of 20`}>
