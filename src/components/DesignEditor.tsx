@@ -4,6 +4,7 @@ import { Mark } from "./Logo";
 import { Field } from "./ui";
 import { newId, type AppConfig } from "@/lib/engine/config";
 import { useAccount } from "@/lib/cloud";
+import { addNote, applyPreset, listNotes, lookPreset, type Note } from "@/lib/notes";
 import { currencies, fontPairs, lookLabels, looks, motionLabels, motionLevels, proSections, galleryLabels, galleryLayouts, headerLabels, headerStyles, heroLabels, heroLayouts, homeSectionLabels, homeSections, itemLabels, itemLayouts, palettes, resolveTheme } from "@/lib/engine/design";
 import { analyticsSnippet, contactLinks, paypalId, paystackKey, trackingUrl } from "@/lib/engine/links";
 import { renderIconPng } from "@/lib/logo";
@@ -22,9 +23,19 @@ function Upload({ label, onFile, onClear, has }: { label: string; onFile: (f: Fi
     <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setBusy(true); setErr(""); try { await onFile(f); } catch (x) { setErr((x as Error).message); } setBusy(false); }} /></div>{err && <p role="alert" className="mt-2 text-sm text-red-400">{err}</p>}</div>;
 }
 
+function PresetBar({ c, set }: P) {
+  const [list, setList] = useState<Note[]>([]); const [msg, setMsg] = useState("");
+  useEffect(() => { listNotes().then((n) => setList(n.filter((x) => x.kind === "preset"))).catch(() => {}); }, []);
+  return (<div className="space-y-2 rounded-xl border border-line p-3 text-sm"><b>Favourite looks (Pro)</b>
+    <div className="flex flex-wrap gap-2"><button type="button" className="btn-2" onClick={async () => { try { await addNote({ kind: "preset", title: `${c.businessName || "My"} look`, preset: lookPreset(c) as unknown as Record<string, unknown> }); setList((await listNotes()).filter((x) => x.kind === "preset")); setMsg("Saved to your notepad."); } catch (e) { setMsg((e as Error).message); } }}>Save this look to my notepad</button></div>
+    {list.length > 0 && <div className="flex flex-wrap gap-2">{list.map((n) => <button type="button" key={n.id} className="chip" onClick={() => { if (n.preset) { set(applyPreset(c, n.preset)); setMsg(`Applied “${n.title}”.`); } }}>{n.title}</button>)}</div>}
+    {msg && <p role="status" className="text-muted">{msg}</p>}</div>);
+}
+
 export function LookPanel({ c, set }: P) {
   const isPro = useAccount().plan.pro; const d = c.design; const up = (p: Partial<AppConfig["design"]>) => set({ design: { ...d, ...p } });
   return (<>
+    {isPro && <PresetBar c={c} set={set} setImage={undefined as never} />}
     <Chips label="Style" value={c.theme} options={["editorial", "bold", "midnight", "aurora"] as const} labels={{ editorial: "Editorial", bold: "Bold", midnight: "Midnight", aurora: "Aurora" }} onPick={(theme) => set({ theme })} />
     <div><span className="mb-2 block text-sm text-muted">Colour palette</span><div className="flex flex-wrap gap-2">
       <button type="button" aria-pressed={!d.palette} className={`chip ${!d.palette ? "chip-on" : ""}`} onClick={() => up({ palette: "" })}>From style</button>
