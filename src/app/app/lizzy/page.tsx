@@ -21,6 +21,10 @@ export default function Lizzy() {
     </div>
     <h3 className="mb-2 mt-6 font-semibold">What is new in {release.name}</h3>
     <div className="grid gap-3 sm:grid-cols-2">{release.items.map((i) => <div key={i.title} className="card text-sm"><b>{i.title}</b><p className="mt-1 text-muted">{i.body}</p></div>)}</div>
-    <div className="card mt-6 text-sm"><b>Built by Teenex Multimedia Studio (TMS)</b><p className="mt-1 text-muted">TMS is a company created to solve complex issues. Oxygen is one of its products.</p></div>
+    <div className="card mt-6 flex items-center gap-4 text-sm">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/tms-logo.jpg" alt="Teenex Multimedia Studio logo" width={88} height={88} className="rounded-xl" />
+      <div><b>Built by Teenex Multimedia Studio (TMS)</b><p className="mt-1 text-muted">TMS is a company created to solve complex issues. Oxygen is one of its products.</p>
+        <a className="mt-2 inline-block text-accent underline" href="https://www.tiktok.com/@teenexmultimediastudio" target="_blank" rel="noopener noreferrer">Follow TMS on TikTok</a></div></div>
   </>);
 }
