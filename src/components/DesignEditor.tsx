@@ -201,6 +201,20 @@ export function StorePanel({ c, set }: P) {
   </>);
 }
 
+export function PortfolioPanel({ c, set }: P) {
+  const isPro = useAccount().plan.pro; const pf = c.portfolio; const up = (x: Partial<AppConfig["portfolio"]>) => set({ portfolio: { ...pf, ...x } });
+  return (<>
+    {!isPro && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">The portfolio page is part of <b>Pro</b>. It is removed from downloads made on a free account.</p>}
+    {!c.modules.includes("portfolio") && <p className="text-sm text-muted">Turn on “Skills and videos” in Modules to show this page.</p>}
+    <Field label="Your rate (for example $25 per hour)"><input className="input" disabled={!isPro} maxLength={40} value={pf.rate} onChange={(e) => up({ rate: e.target.value })} /></Field>
+    <Field label="Rate note (minimum hours, what is included)"><input className="input" disabled={!isPro} maxLength={160} value={pf.rateNote} onChange={(e) => up({ rateNote: e.target.value })} /></Field>
+    <div className="space-y-2"><b className="text-sm">Skills</b>{pf.skills.map((k) => <div key={k.id} className="flex gap-2"><input className="input" aria-label="Skill" placeholder="Skill" disabled={!isPro} maxLength={50} value={k.name} onChange={(e) => up({ skills: pf.skills.map((x) => x.id === k.id ? { ...x, name: e.target.value } : x) })} /><input className="input" aria-label="Level" placeholder="Level" disabled={!isPro} maxLength={30} value={k.level} onChange={(e) => up({ skills: pf.skills.map((x) => x.id === k.id ? { ...x, level: e.target.value } : x) })} /><button type="button" className="btn-2" aria-label="Remove skill" onClick={() => up({ skills: pf.skills.filter((x) => x.id !== k.id) })}>✕</button></div>)}
+      {pf.skills.length < 30 && <button type="button" className="btn-2 w-full" disabled={!isPro} onClick={() => up({ skills: [...pf.skills, { id: newId(), name: "", level: "" }] })}>＋ Add a skill</button>}</div>
+    <div className="space-y-2"><b className="text-sm">Videos (YouTube or Vimeo links)</b>{pf.videos.map((v) => <div key={v.id} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto]"><input className="input" aria-label="Video title" placeholder="Title" disabled={!isPro} maxLength={80} value={v.title} onChange={(e) => up({ videos: pf.videos.map((x) => x.id === v.id ? { ...x, title: e.target.value } : x) })} /><input className="input" aria-label="Video link" placeholder="https://youtu.be/…" disabled={!isPro} maxLength={300} value={v.url} onChange={(e) => up({ videos: pf.videos.map((x) => x.id === v.id ? { ...x, url: e.target.value.trim() } : x) })} /><button type="button" className="btn-2" aria-label="Remove video" onClick={() => up({ videos: pf.videos.filter((x) => x.id !== v.id) })}>✕</button></div>)}
+      {pf.videos.length < 12 && <button type="button" className="btn-2 w-full" disabled={!isPro} onClick={() => up({ videos: [...pf.videos, { id: newId(), title: "", url: "" }] })}>＋ Add a video</button>}</div>
+  </>);
+}
+
 export function TrackingPanel({ c, set }: P) {
   const ok = !c.trackingSheet.trim() || trackingUrl(c) !== "";
   return (<>

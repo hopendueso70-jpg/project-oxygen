@@ -2,7 +2,7 @@ import { z } from "zod";
 import { allSections, faqLayouts, galleryLayouts, headerStyles, heroLayouts, homeSections, itemLayouts, looks, motionLevels, reviewLayouts } from "./design";
 
 /** The contract between any generator (template builder, Claude) and the renderer. Version 1 configs are upgraded on read. */
-export const moduleIds = ["catalogue","search","enquiries","bookings","orders","gallery","courses","appointments","tracking","events","testimonials","team","contact"] as const;
+export const moduleIds = ["catalogue","search","enquiries","bookings","orders","gallery","courses","appointments","tracking","events","testimonials","team","portfolio","contact"] as const;
 export type ModuleId = (typeof moduleIds)[number];
 export const themeIds = ["editorial", "bold", "midnight", "aurora"] as const;
 export { heroLayouts };
@@ -44,6 +44,11 @@ const store = z.object({
   deliveryName: text(80).default(""), deliveryPhone: z.string().regex(/^\+?[0-9 ()-]{0,24}$/).default(""), deliveryNote: text(200).default(""),
   banks: z.array(z.object({ id, bank: text(60), accountName: text(80), accountNumber: text(30) })).max(4).default([]),
 });
+const portfolio = z.object({
+  rate: text(40).default(""), rateNote: text(160).default(""),
+  skills: z.array(z.object({ id, name: text(50), level: text(30) })).max(30).default([]),
+  videos: z.array(z.object({ id, title: text(80), url: text(300) })).max(12).default([]),
+});
 const analytics = z.object({ kind: z.enum(["none", "umami", "ga4"]).default("none"), id: text(60).default("") });
 
 const base = z.object({
@@ -61,15 +66,15 @@ const base = z.object({
   heroLayout: z.enum(heroLayouts).default("split"),
   heroPrompt: text(400).default(""),
   modules: z.array(z.enum(moduleIds)).min(1),
-  items: z.array(z.object({ id, title: text(80), description: text(300), price: text(40), tag: text(30), meta: text(60), imagePrompt: text(300).default(""), sample: z.boolean().default(false), diet: z.array(z.enum(dietTags)).max(8).default([]) })).max(100).default([]),
-  gallery: z.array(z.object({ id, caption: text(80), imagePrompt: text(300).default("") })).max(20).default([]),
+  items: z.array(z.object({ id, title: text(80), description: text(300), price: text(40), tag: text(30), meta: text(60), imagePrompt: text(300).default(""), sample: z.boolean().default(false), diet: z.array(z.enum(dietTags)).max(8).default([]) })).max(500).default([]),
+  gallery: z.array(z.object({ id, caption: text(80), imagePrompt: text(300).default("") })).max(250).default([]),
   faqs: z.array(z.object({ id, q: text(120), a: text(400) })).max(8).default([]),
   stats: z.array(z.object({ id, label: text(30), value: text(20) })).max(4).default([]),
   testimonials: z.array(z.object({ id, quote: text(300), author: text(60) })).max(6).default([]),
   team: z.array(z.object({ id, name: text(60), role: text(60) })).max(8).default([]),
-  design: design.prefault({}), brand: brand.prefault({}), contact: contact.prefault({}), seo: seo.prefault({}), analytics: analytics.prefault({}), payments: payments.prefault({}), store: store.prefault({}), trackingSheet: text(600).default(""),
+  design: design.prefault({}), brand: brand.prefault({}), contact: contact.prefault({}), seo: seo.prefault({}), analytics: analytics.prefault({}), payments: payments.prefault({}), store: store.prefault({}), portfolio: portfolio.prefault({}), trackingSheet: text(600).default(""),
   currency: text(6).default(""),
-  images: z.record(z.string().max(40), safeImage).default({}).refine((r) => Object.keys(r).length <= 160, "Too many images"),
+  images: z.record(z.string().max(40), safeImage).default({}).refine((r) => Object.keys(r).length <= 800, "Too many images"),
 });
 export const appConfigSchema = z.preprocess((raw) => {
   if (!raw || typeof raw !== "object") return raw;

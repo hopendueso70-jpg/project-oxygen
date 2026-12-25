@@ -41,9 +41,9 @@ function merge(c: AppConfig, raw: Record<string, unknown>): AppConfig {
   const d = (o.design ?? {}) as Record<string, string>; const pick = <T extends string>(v: unknown, list: readonly T[], cur: T): T => (list.includes(v as T) ? (v as T) : cur);
   const pal = d.palette === "" || paletteIds.includes(d.palette) ? d.palette : c.design.palette;
   const removed = new Set<string>();
-  const items = arr(o.items).slice(0, 100).map((i: any) => ({ ...(c.items.find((x) => x.id === i?.id) ?? { imagePrompt: "", sample: true }), id: keep(i?.id, c.items), title: clip(i?.title, 80), description: clip(i?.description, 300), price: clip(i?.price, 40), tag: clip(i?.tag, 30), meta: clip(i?.meta, 60) }));
+  const items = arr(o.items).slice(0, 500).map((i: any) => ({ ...(c.items.find((x) => x.id === i?.id) ?? { imagePrompt: "", sample: true }), id: keep(i?.id, c.items), title: clip(i?.title, 80), description: clip(i?.description, 300), price: clip(i?.price, 40), tag: clip(i?.tag, 30), meta: clip(i?.meta, 60) }));
   const newIds = new Set(items.map((i) => i.id)); for (const i of c.items) if (!newIds.has(i.id)) removed.add(i.id);
-  const gallery = arr(o.gallery).slice(0, 20).map((g: any) => ({ ...(c.gallery.find((x) => x.id === g?.id) ?? { imagePrompt: "" }), id: keep(g?.id, c.gallery), caption: clip(g?.caption, 80) }));
+  const gallery = arr(o.gallery).slice(0, 250).map((g: any) => ({ ...(c.gallery.find((x) => x.id === g?.id) ?? { imagePrompt: "" }), id: keep(g?.id, c.gallery), caption: clip(g?.caption, 80) }));
   const gIds = new Set(gallery.map((g) => g.id)); for (const g of c.gallery) if (!gIds.has(g.id)) removed.add(g.id);
   const images = { ...c.images }; for (const k of Object.keys(images)) for (const id of removed) if (k.endsWith(`-${id}`)) delete images[k];
   return appConfigSchema.parse({

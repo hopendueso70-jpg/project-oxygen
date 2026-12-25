@@ -6,9 +6,10 @@ import { uploadImage, type Aspect } from "@/lib/images";
 import { Art } from "./Art";
 import { Field } from "./ui";
 import { AiPanel } from "./AiPanel";
+import { limits } from "@/lib/pro";
 import { dietTags } from "@/lib/engine/config";
 import { useAccount } from "@/lib/cloud";
-import { ContactPanel, StorePanel, PaymentsPanel, TrackingPanel, LogoPanel, LookPanel, OrderPanel, PricePanel, ShareAndStats } from "./DesignEditor";
+import { ContactPanel, PortfolioPanel, StorePanel, PaymentsPanel, TrackingPanel, LogoPanel, LookPanel, OrderPanel, PricePanel, ShareAndStats } from "./DesignEditor";
 
 type Props = { value: AppConfig; onChange: (c: AppConfig) => void };
 const Section = ({ title, hint, children, open }: { title: string; hint?: string; children: React.ReactNode; open?: boolean }) => (
@@ -76,6 +77,8 @@ export function Editor({ value: c, onChange }: Props) {
 
       <Section title="Online payments" hint="PayPal and Paystack buttons on your Orders page"><PaymentsPanel c={c} set={set} setImage={setImage} /></Section>
 
+      <Section title="Portfolio: rate, skills, videos (Pro)" hint="For freelancers and creatives"><PortfolioPanel c={c} set={set} setImage={setImage} /></Section>
+
       <Section title="Store extras (Pro)" hint="Delivery, pay on delivery, bank accounts, share link"><StorePanel c={c} set={set} setImage={setImage} /></Section>
 
       <Section title="Order tracking" hint="Let customers check an order status"><TrackingPanel c={c} set={set} setImage={setImage} /></Section>
@@ -97,7 +100,7 @@ export function Editor({ value: c, onChange }: Props) {
           <button type="button" key={m} aria-pressed={on} className={`chip ${on ? "chip-on" : ""}`} onClick={() => { const next = moduleIds.filter((x) => (x === m ? !on : c.modules.includes(x))); if (next.length) set({ modules: next }); }}>{modules[m].label}</button>); })}</div>
       </Section>
 
-      <Section title={itemsLabel} hint={`${c.items.length} of 100. Prices are yours to enter.`}>
+      <Section title={itemsLabel} hint={`${c.items.length} of ${limits(isPro).items}. Prices are yours to enter.`}>
         {c.items.map((i) => (
           <div key={i.id} className="space-y-3 rounded-xl border border-line p-3">
             {i.sample && <p className="text-xs text-cyan">Sample content. Replace it with your real details.</p>}
@@ -111,12 +114,12 @@ export function Editor({ value: c, onChange }: Props) {
             <div><span className="mb-2 block text-sm text-muted">Dietary tags (food and retail) {!isPro && <b>· Pro</b>}</span><div className="flex flex-wrap gap-2">{dietTags.map((t) => { const on = i.diet.includes(t); return <button type="button" key={t} disabled={!isPro} aria-pressed={on} className={`chip ${on ? "chip-on" : ""}`} onClick={() => upd("items", i.id, { diet: on ? i.diet.filter((x) => x !== t) : [...i.diet, t], sample: false })}>{t}</button>; })}</div></div>
             <Del onClick={() => del("items", i.id)} />
           </div>))}
-        {c.items.length < 100 && <button type="button" className="btn-2 w-full" onClick={() => set({ items: [...c.items, { id: newId(), title: "New item", description: "", price: "", tag: "", meta: "", imagePrompt: imagePromptFor(c.category, "New item", c.businessName), sample: false, diet: [] }] })}>＋ Add item</button>}
+        {c.items.length < limits(isPro).items && <button type="button" className="btn-2 w-full" onClick={() => set({ items: [...c.items, { id: newId(), title: "New item", description: "", price: "", tag: "", meta: "", imagePrompt: imagePromptFor(c.category, "New item", c.businessName), sample: false, diet: [] }] })}>＋ Add item</button>}
       </Section>
 
-      <Section title="Gallery" hint={`${c.gallery.length} of 20`}>
+      <Section title="Gallery" hint={`${c.gallery.length} of ${limits(isPro).gallery}`}>
         {c.gallery.map((g) => <div key={g.id} className="flex items-end gap-2"><div className="flex-1"><Field label="Caption"><input className="input" maxLength={80} value={g.caption} onChange={(e) => upd("gallery", g.id, { caption: e.target.value })} /></Field></div><Del onClick={() => del("gallery", g.id)} /></div>)}
-        {c.gallery.length < 20 && <button type="button" className="btn-2 w-full" onClick={() => set({ gallery: [...c.gallery, { id: newId(), caption: "New picture", imagePrompt: imagePromptFor(c.category, "New picture", c.businessName) }] })}>＋ Add gallery picture</button>}
+        {c.gallery.length < limits(isPro).gallery && <button type="button" className="btn-2 w-full" onClick={() => set({ gallery: [...c.gallery, { id: newId(), caption: "New picture", imagePrompt: imagePromptFor(c.category, "New picture", c.businessName) }] })}>＋ Add gallery picture</button>}
       </Section>
 
       <Section title="Questions and answers" hint={`${c.faqs.length} of 8`}>

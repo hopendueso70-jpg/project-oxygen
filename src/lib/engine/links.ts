@@ -70,3 +70,17 @@ export function findTracking(rows: string[][], code: string): { status: string; 
   const k = code.trim().toLowerCase(); if (!k) return null;
   const r = rows.find((x) => (x[0] ?? "").trim().toLowerCase() === k); return r ? { status: (r[1] ?? "").trim(), details: (r[2] ?? "").trim() } : null;
 }
+
+/** A safe embed address for a YouTube or Vimeo link, or a direct https video file. Anything else is refused. */
+export function videoEmbed(u: string): { kind: "iframe" | "file"; src: string } | null {
+  const t = u.trim(); let url: URL; try { url = new URL(t); } catch { return null; }
+  if (url.protocol !== "https:") return null;
+  const h = url.hostname.replace(/^www\./, "");
+  if (h === "youtu.be") { const id = url.pathname.slice(1); return /^[\w-]{6,15}$/.test(id) ? { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${id}` } : null; }
+  if (h === "youtube.com" || h === "m.youtube.com") {
+    const id = url.searchParams.get("v") ?? url.pathname.match(/^\/(?:shorts|embed)\/([\w-]{6,15})/)?.[1] ?? "";
+    return /^[\w-]{6,15}$/.test(id) ? { kind: "iframe", src: `https://www.youtube-nocookie.com/embed/${id}` } : null; }
+  if (h === "vimeo.com") { const id = url.pathname.match(/^\/(\d{5,12})/)?.[1]; return id ? { kind: "iframe", src: `https://player.vimeo.com/video/${id}` } : null; }
+  if (/\.(mp4|webm)$/i.test(url.pathname)) return { kind: "file", src: t };
+  return null;
+}

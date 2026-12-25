@@ -7,6 +7,9 @@ const release = { name: "Lizzy 3", items: [
   { title: "Motion effects (Pro)", body: "Content fades up as people scroll, headlines appear word by word, numbers count up and pictures drift slowly. Choose Off, Subtle or Lively." },
   { title: "Four new looks (Pro)", body: "Glass, Neo-brutal, Aurora glow and Luxe minimal change the whole feel of your website in one tap." },
   { title: "New layouts (Pro)", body: "A Spotlight home top, Bento item boxes, a floating header, a scrolling ticker and a call-to-action banner." },
+  { title: "More room (Pro)", body: "Up to 500 items and 250 gallery pictures, saved safely in your account." },
+  { title: "Digital portfolio (Pro)", body: "A new website type for freelancers and creatives: your rate, your skills and your videos from YouTube or Vimeo." },
+  { title: "Notepad and cloud save (Pro)", body: "Keep ideas and favourite looks in a notepad, and open your apps and pictures on any device you sign in on." },
   { title: "Store extras (Pro)", body: "Add a delivery partner, let customers choose pay on delivery, show your bank accounts (with a pay-at-your-own-risk note), add a Share this store button, and tag items as Vegan, Halal, Gluten-free and more with a filter for shoppers." },
   { title: "Free and Pro categories", body: "Five categories are free for everyone. More categories open with Pro." },
 ] };

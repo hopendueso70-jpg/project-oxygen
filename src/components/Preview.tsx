@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { categories, modules } from "@/lib/engine/catalog";
 import { resolveTheme } from "@/lib/engine/design";
-import { contactLinks, digits, findTracking, floatingLink, fmtPrice, paypalId, paystackKey, parseCsv, trackingUrl } from "@/lib/engine/links";
+import { videoEmbed, contactLinks, digits, findTracking, floatingLink, fmtPrice, paypalId, paystackKey, parseCsv, trackingUrl } from "@/lib/engine/links";
 import { dietTags, type AppConfig, type Item, type ModuleId } from "@/lib/engine/config";
 import { Art } from "./Art";
 import { Mark, onColor } from "./Logo";
@@ -244,6 +244,10 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
         }} /></div> : null; })()}
       {paid && <p className="sx-msg" role="status" style={{ marginBottom: 16 }}>{paid}</p>}
       {Form({ kind: "order", button: "Send order request", intro: <p className="sx-msg">{paystackKey(c) || paypalId(c) ? "You can pay online above, or send the request below and arrange payment with the business." : "Online payment is not connected. The business will confirm the total and how to pay."}</p> })}</>);
+    if (cm === "portfolio") return <>{heading(cm)}
+      {(c.portfolio.rate || c.portfolio.rateNote) && <div className="sx-card" style={{ marginBottom: 18 }}><div className="body"><span className="sx-tag">Rate</span><h3>{c.portfolio.rate}</h3>{c.portfolio.rateNote && <p className="d">{c.portfolio.rateNote}</p>}</div></div>}
+      {c.portfolio.skills.length > 0 && <div className="sx-card" style={{ marginBottom: 18 }}><div className="body"><span className="sx-tag">Skills</span><div className="sx-tools" style={{ marginTop: 8 }}>{c.portfolio.skills.map((k) => <span key={k.id} className="sx-chip">{k.name}{k.level ? ` · ${k.level}` : ""}</span>)}</div></div></div>}
+      {c.portfolio.videos.length > 0 ? <div className="sx-grid">{c.portfolio.videos.map((v) => { const e = videoEmbed(v.url); return <div key={v.id} className="sx-card"><div style={{ aspectRatio: "16/9", background: "#000" }}>{e ? (e.kind === "iframe" ? <iframe src={e.src} title={v.title || "Video"} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" style={{ width: "100%", height: "100%", border: 0 }} /> : <video src={e.src} controls preload="metadata" playsInline style={{ width: "100%", height: "100%" }} />) : <p className="sx-msg">This video link is not supported. Use a YouTube or Vimeo link.</p>}</div>{v.title && <div className="body"><h3>{v.title}</h3></div>}</div>; })}</div> : <p className="sx-msg">{modules.portfolio.empty}</p>}</>;
     if (cm === "tracking") return <>{heading(cm)}<Track sheet={trackingUrl(c)} /></>;
     if (cm === "testimonials") return <>{heading(cm)}{c.testimonials.length === 0 ? <p className="sx-msg">{modules.testimonials.empty}</p> : <div className={`sx-grid sx-quotes ${c.design.reviews}`}>{c.testimonials.map((x) => <div key={x.id} className="sx-card sx-quote"><p>“{x.quote}”</p><span>{x.author}</span></div>)}</div>}</>;
     if (cm === "team") return <>{heading(cm)}{c.team.length === 0 ? <p className="sx-msg">{modules.team.empty}</p> : <div className="sx-grid">{c.team.map((m) => <div key={m.id} className="sx-card"><Pic slot={`team-${m.id}`} label={m.name} /><div className="body"><h3>{m.name}</h3><span className="sx-tag">{m.role}</span></div></div>)}</div>}</>;

@@ -13,6 +13,7 @@ export const modules: Record<ModuleId, { label: string; blurb: string; empty: st
   events: { label: "Events", blurb: "Announce shows and take sign-ups.", empty: "Add events as items in the editor." },
   testimonials: { label: "Reviews", blurb: "Real feedback from your customers.", empty: "Only reviews you add yourself are shown." },
   team: { label: "Team", blurb: "The people behind the business.", empty: "Add your team in the editor." },
+  portfolio: { label: "Skills and videos", blurb: "What you do, what you charge, and your work in motion.", empty: "Add skills and videos in the editor." },
   contact: { label: "Contact", blurb: "Where to find and reach you.", empty: "" },
 };
 
@@ -41,6 +42,8 @@ export const categories: Record<string, Cat> = {
     style: "cinematic concert and venue photography, stage lighting, atmospheric, no recognisable people", items: [["Opening night", "Add the date, venue and what to expect.", "Show"], ["Live session", "Add the date, venue and what to expect.", "Live"], ["Private hire", "Describe the venue and capacity.", "Venue"]], gallery: ["The stage", "The crowd", "Backstage", "Venue exterior"] },
   logistics: { name: "Logistics", modules: ["catalogue","tracking","enquiries","contact"], cta: "Request a quote", tagline: "Move it reliably", color: "#c2410c", theme: "bold", hero: "split", motif: "routes", itemsLabel: "Services",
     style: "documentary logistics photography, trucks and warehouse, daylight, no text", items: [["Same-day delivery", "Describe coverage area and limits.", "Delivery"], ["Freight", "Describe coverage area and limits.", "Freight"], ["Warehousing", "Describe capacity and location.", "Storage"]], gallery: ["Our fleet", "Warehouse", "Loading bay"] },
+  "digital-portfolio": { name: "Digital portfolio", modules: ["catalogue","portfolio","gallery","enquiries","contact"], cta: "Hire me", tagline: "Work you can see, skills you can trust", color: "#6366f1", theme: "midnight", hero: "full", motif: "rays", itemsLabel: "Projects",
+    style: "creative studio desk, dark moody lighting, screens and sketches, no text", items: [["Featured project", "Describe the problem, what you did and the result.", "Project"], ["Client work", "Describe the problem, what you did and the result.", "Client"], ["Personal project", "Describe what you made and why.", "Personal"]], gallery: ["Behind the scenes", "Finished work"] },
 };
 
 export const swatches = ["#1d4ed8", "#7c3aed", "#0f766e", "#b45309", "#be123c", "#334155", "#c2410c", "#0369a1"];
@@ -51,5 +54,6 @@ export function imagePromptFor(category: string, subject: string, business: stri
 }
 
 /** Categories everyone can use. The rest open with Pro. Apps already made in any category keep working. */
+export const proOnlyNote = "Digital portfolio is Pro.";
 export const freeCategories = ["construction-real-estate", "retail-ecommerce", "education", "professional-services", "logistics"] as const;
 export const isFreeCategory = (k: string) => (freeCategories as readonly string[]).includes(k);

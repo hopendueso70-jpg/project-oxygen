@@ -1,5 +1,7 @@
 import type { AppConfig } from "./engine/config";
 
+export const limits = (pro: boolean) => pro ? { items: 500, gallery: 250 } : { items: 100, gallery: 20 };
+
 /** Design features that belong to Pro. Everything else, including a picture as the home background, is free. */
 export function proFeaturesUsed(c: AppConfig): string[] {
   const d = c.design; const out: string[] = [];
@@ -9,6 +11,9 @@ export function proFeaturesUsed(c: AppConfig): string[] {
   if (d.items === "bento") out.push("Bento items");
   if (d.header === "floating") out.push("the floating header");
   if (d.order.some((k) => k === "ticker" || k === "cta")) out.push("Pro home sections");
+  if (c.items.length > 100) out.push("more than 100 items");
+  if (c.gallery.length > 20) out.push("more than 20 gallery pictures");
+  if (c.modules.includes("portfolio")) out.push("the portfolio page");
   const st = c.store;
   if (st.shareLink) out.push("Share store link");
   if (st.payOnDelivery) out.push("Pay on delivery");
@@ -23,8 +28,11 @@ export function withoutPro(c: AppConfig): AppConfig {
   const d = c.design;
   return {
     ...c,
+    modules: c.modules.filter((m) => m !== "portfolio").length ? c.modules.filter((m) => m !== "portfolio") : c.modules,
+    portfolio: { rate: "", rateNote: "", skills: [], videos: [] },
+    gallery: c.gallery.slice(0, 20),
     store: { shareLink: false, payOnDelivery: false, deliveryName: "", deliveryPhone: "", deliveryNote: "", banks: [] },
-    items: c.items.map((i) => ({ ...i, diet: [] })),
+    items: c.items.slice(0, 100).map((i) => ({ ...i, diet: [] })),
     heroLayout: c.heroLayout === "spotlight" ? "split" : c.heroLayout,
     design: {
       ...d, look: "", motion: "off", items: d.items === "bento" ? "grid" : d.items, header: d.header === "floating" ? "bar" : d.header,
