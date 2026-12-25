@@ -6,7 +6,7 @@ import { newId, type AppConfig } from "@/lib/engine/config";
 import { useAccount } from "@/lib/cloud";
 import { isUploadedVideo, MAX_VIDEOS, MAX_VIDEO_MB, removeVideoFile, uploadVideo } from "@/lib/sync";
 import { addNote, applyPreset, listNotes, lookPreset, type Note } from "@/lib/notes";
-import { currencies, fontPairs, lookLabels, looks, motionLabels, motionLevels, proSections, galleryLabels, galleryLayouts, headerLabels, headerStyles, heroLabels, heroLayouts, homeSectionLabels, homeSections, itemLabels, itemLayouts, palettes, resolveTheme } from "@/lib/engine/design";
+import { siteLayoutLabels, siteLayouts, currencies, fontPairs, lookLabels, looks, motionLabels, motionLevels, proSections, galleryLabels, galleryLayouts, headerLabels, headerStyles, heroLabels, heroLayouts, homeSectionLabels, homeSections, itemLabels, itemLayouts, palettes, resolveTheme } from "@/lib/engine/design";
 import { analyticsSnippet, contactLinks, paypalId, paystackKey, trackingUrl } from "@/lib/engine/links";
 import { renderIconPng } from "@/lib/logo";
 import { uploadIcon, uploadImage } from "@/lib/images";
@@ -54,6 +54,8 @@ export function LookPanel({ c, set }: P) {
     <Chips label="Gallery" value={d.gallery} options={galleryLayouts} labels={galleryLabels} onPick={(gallery) => up({ gallery })} />
     <Chips label="Reviews" value={d.reviews} options={["cards", "spotlight"] as const} labels={{ cards: "Cards", spotlight: "Spotlight" }} onPick={(reviews) => up({ reviews })} />
     <Chips label="Questions" value={d.faq} options={["list", "columns"] as const} labels={{ list: "One column", columns: "Two columns" }} onPick={(faq) => up({ faq })} />
+    <Chips label="Website layout" value={d.layout} options={siteLayouts} labels={siteLayoutLabels} pro={["summit", "orbit"]} isPro={isPro} onPick={(layout) => up({ layout })} />
+    {d.layout === "orbit" && <p className="text-xs text-muted">Orbit floats your item pictures. It looks best with pictures that have no background (transparent PNG) and 3 to 6 items.</p>}
     <Chips label="Pro look" value={d.look} options={looks} labels={lookLabels} pro={["glass", "brutal", "aurora", "luxe"]} isPro={isPro} onPick={(look) => up({ look })} />
     <Chips label="Motion effects" value={d.motion} options={motionLevels} labels={motionLabels} pro={["subtle", "lively"]} isPro={isPro} onPick={(motion) => up({ motion })} />
     {!isPro && <p className="text-xs text-muted">Pro looks, motion effects and new layouts open with Pro. Picking a picture as your home background is free.</p>}

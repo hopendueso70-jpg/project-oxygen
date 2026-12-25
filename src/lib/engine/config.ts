@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { allSections, faqLayouts, galleryLayouts, headerStyles, heroLayouts, homeSections, itemLayouts, looks, motionLevels, reviewLayouts } from "./design";
+import { allSections, faqLayouts, galleryLayouts, headerStyles, heroLayouts, homeSections, itemLayouts, looks, motionLevels, reviewLayouts, siteLayouts } from "./design";
 
 /** The contract between any generator (template builder, Claude) and the renderer. Version 1 configs are upgraded on read. */
 export const moduleIds = ["catalogue","search","enquiries","bookings","orders","gallery","courses","appointments","tracking","events","testimonials","team","portfolio","contact"] as const;
@@ -18,7 +18,7 @@ const design = z.object({
   items: z.enum(itemLayouts).default("grid"), gallery: z.enum(galleryLayouts).default("grid"), reviews: z.enum(reviewLayouts).default("cards"),
   faq: z.enum(faqLayouts).default("list"), header: z.enum(headerStyles).default("bar"),
   order: z.array(z.enum(allSections)).max(8).default([...homeSections]),
-  look: z.enum(looks).default(""), motion: z.enum(motionLevels).default("off"), heroDim: z.number().int().min(0).max(90).default(72),
+  look: z.enum(looks).default(""), layout: z.enum(siteLayouts).default("classic"), motion: z.enum(motionLevels).default("off"), heroDim: z.number().int().min(0).max(90).default(72),
 });
 const brand = z.object({
   logoMode: z.enum(["none", "image", "text"]).default("none"), logoText: text(24).default(""), logoShape: z.enum(["none", "circle", "rounded", "square"]).default("rounded"),

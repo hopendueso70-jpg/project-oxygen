@@ -15,6 +15,7 @@ export function proFeaturesUsed(c: AppConfig): string[] {
   if (c.gallery.length > 20) out.push("more than 20 gallery pictures");
   if (c.modules.includes("portfolio")) out.push("the portfolio page");
   if (c.orders.enabled) out.push("the order system");
+  if (c.design.layout !== "classic") out.push(c.design.layout === "summit" ? "the Summit layout" : "the Orbit layout");
   const st = c.store;
   if (st.shareLink) out.push("Share store link");
   if (st.payOnDelivery) out.push("Pay on delivery");
@@ -37,7 +38,7 @@ export function withoutPro(c: AppConfig): AppConfig {
     items: c.items.slice(0, 100).map((i) => ({ ...i, diet: [] })),
     heroLayout: c.heroLayout === "spotlight" ? "split" : c.heroLayout,
     design: {
-      ...d, look: "", motion: "off", items: d.items === "bento" ? "grid" : d.items, header: d.header === "floating" ? "bar" : d.header,
+      ...d, look: "", motion: "off", layout: "classic", items: d.items === "bento" ? "grid" : d.items, header: d.header === "floating" ? "bar" : d.header,
       order: d.order.filter((k) => k !== "ticker" && k !== "cta"),
     },
   };

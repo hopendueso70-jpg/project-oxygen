@@ -45,6 +45,8 @@ export const homeSections = ["stats", "explore", "items", "gallery", "reviews", 
 export const proSections = ["ticker", "cta"] as const;
 export const allSections = [...homeSections, ...proSections] as const;
 export type HomeSection = (typeof allSections)[number];
+export const siteLayouts = ["classic", "summit", "orbit"] as const;
+export const siteLayoutLabels: Record<(typeof siteLayouts)[number], string> = { classic: "Classic", summit: "Summit (full-screen enterprise)", orbit: "Orbit (3D floating motion)" };
 export const looks = ["", "glass", "brutal", "aurora", "luxe"] as const;
 export const lookLabels: Record<(typeof looks)[number], string> = { "": "Standard", glass: "Glass", brutal: "Neo-brutal", aurora: "Aurora glow", luxe: "Luxe minimal" };
 export const motionLevels = ["off", "subtle", "lively"] as const;
@@ -73,6 +75,8 @@ export function resolveTheme(c: AppConfig) {
 export function hashSeed(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
 const pools: Record<string, { palettes: string[]; fonts: string[]; heroes: (typeof heroLayouts)[number][]; items: (typeof itemLayouts)[number][] }> = {
+  "enterprise-summit": { palettes: ["noir", "ocean"], fonts: ["playfair"], heroes: ["full"], items: ["feature", "grid"] },
+  "orbit-showcase": { palettes: ["rose", "paper"], fonts: ["editorial", "playfair"], heroes: ["centered"], items: ["grid"] },
   "construction-real-estate": { palettes: ["mono", "ocean", "noir", "sand"], fonts: ["grotesk", "modern", "clean"], heroes: ["full", "split", "minimal"], items: ["feature", "grid", "list"] },
   "retail-ecommerce": { palettes: ["lilac", "rose", "mono", "paper", "sand"], fonts: ["modern", "outfit", "dm", "grotesk"], heroes: ["split", "reverse", "centered"], items: ["grid", "feature", "compact"] },
   hospitality: { palettes: ["sand", "paper", "forest", "plum", "noir"], fonts: ["playfair", "lora", "editorial"], heroes: ["full", "reverse", "centered"], items: ["list", "grid", "feature"] },
@@ -89,11 +93,11 @@ export function pickDesign(seed: string, category: string): Pick<AppConfig, "des
   const pool = pools[category] ?? pools["retail-ecommerce"]; const h = hashSeed(seed);
   const palette = pick(pool.palettes, h); const font = pick(pool.fonts, h >>> 3);
   return {
-    brandColor: palettes[palette].accent, heroLayout: pick(pool.heroes, h >>> 5),
+    brandColor: category === "enterprise-summit" ? "#d4202a" : category === "orbit-showcase" ? "#c81e2d" : palettes[palette].accent, heroLayout: pick(pool.heroes, h >>> 5),
     design: {
       palette, font, radius: pick(["sharp", "soft", "round"] as const, h >>> 7), density: pick(["cozy", "cozy", "airy", "compact"] as const, h >>> 9),
       items: pick(pool.items, h >>> 11), gallery: pick(galleryLayouts, h >>> 13), reviews: pick(reviewLayouts, h >>> 15), faq: pick(faqLayouts, h >>> 17),
-      header: pick(["bar", "light", "centered"] as const, h >>> 19), order: [...homeSections], look: "", motion: "off", heroDim: 72,
+      header: pick(["bar", "light", "centered"] as const, h >>> 19), order: [...homeSections], look: "", motion: "off", heroDim: 72, layout: category === "enterprise-summit" ? "summit" : category === "orbit-showcase" ? "orbit" : "classic",
     },
   };
 }
