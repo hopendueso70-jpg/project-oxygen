@@ -4,6 +4,7 @@ import { Mark } from "./Logo";
 import { Field } from "./ui";
 import { newId, type AppConfig } from "@/lib/engine/config";
 import { useAccount } from "@/lib/cloud";
+import { isUploadedVideo, MAX_VIDEOS, MAX_VIDEO_MB, removeVideoFile, uploadVideo } from "@/lib/sync";
 import { addNote, applyPreset, listNotes, lookPreset, type Note } from "@/lib/notes";
 import { currencies, fontPairs, lookLabels, looks, motionLabels, motionLevels, proSections, galleryLabels, galleryLayouts, headerLabels, headerStyles, heroLabels, heroLayouts, homeSectionLabels, homeSections, itemLabels, itemLayouts, palettes, resolveTheme } from "@/lib/engine/design";
 import { analyticsSnippet, contactLinks, paypalId, paystackKey, trackingUrl } from "@/lib/engine/links";
@@ -202,6 +203,7 @@ export function StorePanel({ c, set }: P) {
 }
 
 export function PortfolioPanel({ c, set }: P) {
+  const [upBusy, setUpBusy] = useState(false); const [upMsg, setUpMsg] = useState("");
   const isPro = useAccount().plan.pro; const pf = c.portfolio; const up = (x: Partial<AppConfig["portfolio"]>) => set({ portfolio: { ...pf, ...x } });
   return (<>
     {!isPro && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">The portfolio page is part of <b>Pro</b>. It is removed from downloads made on a free account.</p>}
@@ -210,8 +212,11 @@ export function PortfolioPanel({ c, set }: P) {
     <Field label="Rate note (minimum hours, what is included)"><input className="input" disabled={!isPro} maxLength={160} value={pf.rateNote} onChange={(e) => up({ rateNote: e.target.value })} /></Field>
     <div className="space-y-2"><b className="text-sm">Skills</b>{pf.skills.map((k) => <div key={k.id} className="flex gap-2"><input className="input" aria-label="Skill" placeholder="Skill" disabled={!isPro} maxLength={50} value={k.name} onChange={(e) => up({ skills: pf.skills.map((x) => x.id === k.id ? { ...x, name: e.target.value } : x) })} /><input className="input" aria-label="Level" placeholder="Level" disabled={!isPro} maxLength={30} value={k.level} onChange={(e) => up({ skills: pf.skills.map((x) => x.id === k.id ? { ...x, level: e.target.value } : x) })} /><button type="button" className="btn-2" aria-label="Remove skill" onClick={() => up({ skills: pf.skills.filter((x) => x.id !== k.id) })}>✕</button></div>)}
       {pf.skills.length < 30 && <button type="button" className="btn-2 w-full" disabled={!isPro} onClick={() => up({ skills: [...pf.skills, { id: newId(), name: "", level: "" }] })}>＋ Add a skill</button>}</div>
-    <div className="space-y-2"><b className="text-sm">Videos (YouTube or Vimeo links)</b>{pf.videos.map((v) => <div key={v.id} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto]"><input className="input" aria-label="Video title" placeholder="Title" disabled={!isPro} maxLength={80} value={v.title} onChange={(e) => up({ videos: pf.videos.map((x) => x.id === v.id ? { ...x, title: e.target.value } : x) })} /><input className="input" aria-label="Video link" placeholder="https://youtu.be/…" disabled={!isPro} maxLength={300} value={v.url} onChange={(e) => up({ videos: pf.videos.map((x) => x.id === v.id ? { ...x, url: e.target.value.trim() } : x) })} /><button type="button" className="btn-2" aria-label="Remove video" onClick={() => up({ videos: pf.videos.filter((x) => x.id !== v.id) })}>✕</button></div>)}
-      {pf.videos.length < 12 && <button type="button" className="btn-2 w-full" disabled={!isPro} onClick={() => up({ videos: [...pf.videos, { id: newId(), title: "", url: "" }] })}>＋ Add a video</button>}</div>
+    <div className="space-y-2"><b className="text-sm">Videos (YouTube or Vimeo links)</b>{pf.videos.map((v) => <div key={v.id} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto]"><input className="input" aria-label="Video title" placeholder="Title" disabled={!isPro} maxLength={80} value={v.title} onChange={(e) => up({ videos: pf.videos.map((x) => x.id === v.id ? { ...x, title: e.target.value } : x) })} /><input className="input" aria-label="Video link" placeholder="https://youtu.be/…" disabled={!isPro} maxLength={300} value={v.url} onChange={(e) => up({ videos: pf.videos.map((x) => x.id === v.id ? { ...x, url: e.target.value.trim() } : x) })} /><button type="button" className="btn-2" aria-label="Remove video" onClick={() => { if (isUploadedVideo(v.url)) void removeVideoFile(v.url); up({ videos: pf.videos.filter((x) => x.id !== v.id) }); }}>✕</button></div>)}
+      {pf.videos.length < 12 && <button type="button" className="btn-2 w-full" disabled={!isPro} onClick={() => up({ videos: [...pf.videos, { id: newId(), title: "", url: "" }] })}>＋ Add a video link</button>}
+      {(() => { const used = pf.videos.filter((v) => isUploadedVideo(v.url)).length; return <div className="space-y-1"><label className={`btn-2 block w-full cursor-pointer text-center ${!isPro || used >= MAX_VIDEOS || upBusy ? "pointer-events-none opacity-50" : ""}`}>{upBusy ? "Uploading…" : `Upload a video file (${used} of ${MAX_VIDEOS})`}<input type="file" accept="video/mp4,video/webm" className="sr-only" disabled={!isPro || used >= MAX_VIDEOS || upBusy} onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setUpBusy(true); setUpMsg("");
+          try { const folder = pf.folder || newId(); const url = await uploadVideo(folder, f); up({ folder, videos: [...pf.videos, { id: newId(), title: f.name.replace(/\.[^.]+$/, "").slice(0, 80), url }] }); setUpMsg("Uploaded."); } catch (x) { setUpMsg((x as Error).message); } setUpBusy(false); }} /></label>
+        <p className="text-xs text-muted">MP4 or WebM, up to {MAX_VIDEO_MB} MB each, {MAX_VIDEOS} per app. Uploaded videos stay in your account, so keep your Pro plan active to keep them playing. Longer videos work best as YouTube or Vimeo links.</p>{upMsg && <p role="status" className="text-sm">{upMsg}</p>}</div>; })()}</div>
   </>);
 }
 

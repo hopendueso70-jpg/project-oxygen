@@ -29,7 +29,7 @@ export function withoutPro(c: AppConfig): AppConfig {
   return {
     ...c,
     modules: c.modules.filter((m) => m !== "portfolio").length ? c.modules.filter((m) => m !== "portfolio") : c.modules,
-    portfolio: { rate: "", rateNote: "", skills: [], videos: [] },
+    portfolio: { folder: "", rate: "", rateNote: "", skills: [], videos: [] },
     gallery: c.gallery.slice(0, 20),
     store: { shareLink: false, payOnDelivery: false, deliveryName: "", deliveryPhone: "", deliveryNote: "", banks: [] },
     items: c.items.slice(0, 100).map((i) => ({ ...i, diet: [] })),

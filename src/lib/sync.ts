@@ -44,3 +44,21 @@ export async function pullMissing(have: string[]): Promise<{ id: string; config:
   if (error || !data) return [];
   return data.flatMap((r) => { if (!r.local_id || have.includes(r.local_id)) return []; const c = appConfigSchema.safeParse(r.config); return c.success ? [{ id: r.local_id as string, config: c.data }] : []; });
 }
+
+const VIDEO_MARK = "/storage/v1/object/public/videos/";
+export const isUploadedVideo = (u: string) => u.includes(VIDEO_MARK);
+export const MAX_VIDEOS = 3, MAX_VIDEO_MB = 50;
+
+/** Uploads one video file (mp4 or webm, up to 50 MB) to the person's own folder and returns its public address. The database allows 3 per app for Pro only. */
+export async function uploadVideo(folder: string, file: File): Promise<string> {
+  const userId = await who(); if (!userId) throw new Error("Sign in to a Pro account to upload videos.");
+  if (!/^video\/(mp4|webm)$/.test(file.type)) throw new Error("Use an MP4 or WebM video.");
+  if (file.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`That video is larger than ${MAX_VIDEO_MB} MB. Compress it or use a YouTube or Vimeo link.`);
+  const path = `${userId}/${folder}/${Date.now().toString(36)}.${file.type === "video/webm" ? "webm" : "mp4"}`;
+  const { error } = await cloud().storage.from("videos").upload(path, file, { contentType: file.type });
+  if (error) throw new Error(/row-level|policy/i.test(error.message) ? "You can upload up to 3 videos per app. Remove one first." : error.message);
+  return cloud().storage.from("videos").getPublicUrl(path).data.publicUrl;
+}
+export async function removeVideoFile(url: string): Promise<void> {
+  try { const i = url.indexOf(VIDEO_MARK); if (i < 0) return; await cloud().storage.from("videos").remove([decodeURIComponent(url.slice(i + VIDEO_MARK.length))]); } catch {}
+}

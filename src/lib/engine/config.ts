@@ -45,6 +45,7 @@ const store = z.object({
   banks: z.array(z.object({ id, bank: text(60), accountName: text(80), accountNumber: text(30) })).max(4).default([]),
 });
 const portfolio = z.object({
+  folder: id.or(z.literal("")).default(""),
   rate: text(40).default(""), rateNote: text(160).default(""),
   skills: z.array(z.object({ id, name: text(50), level: text(30) })).max(30).default([]),
   videos: z.array(z.object({ id, title: text(80), url: text(300) })).max(12).default([]),
