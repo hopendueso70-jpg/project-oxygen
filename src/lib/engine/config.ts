@@ -50,6 +50,7 @@ const portfolio = z.object({
   skills: z.array(z.object({ id, name: text(50), level: text(30) })).max(30).default([]),
   videos: z.array(z.object({ id, title: text(80), url: text(300) })).max(12).default([]),
 });
+const orders = z.object({ enabled: z.boolean().default(false), ownerId: z.string().regex(/^[0-9a-f-]{36}$/i).or(z.literal("")).default(""), siteKey: id.or(z.literal("")).default("") });
 const analytics = z.object({ kind: z.enum(["none", "umami", "ga4"]).default("none"), id: text(60).default("") });
 
 const base = z.object({
@@ -73,7 +74,7 @@ const base = z.object({
   stats: z.array(z.object({ id, label: text(30), value: text(20) })).max(4).default([]),
   testimonials: z.array(z.object({ id, quote: text(300), author: text(60) })).max(6).default([]),
   team: z.array(z.object({ id, name: text(60), role: text(60) })).max(8).default([]),
-  design: design.prefault({}), brand: brand.prefault({}), contact: contact.prefault({}), seo: seo.prefault({}), analytics: analytics.prefault({}), payments: payments.prefault({}), store: store.prefault({}), portfolio: portfolio.prefault({}), trackingSheet: text(600).default(""),
+  design: design.prefault({}), brand: brand.prefault({}), contact: contact.prefault({}), seo: seo.prefault({}), analytics: analytics.prefault({}), payments: payments.prefault({}), store: store.prefault({}), portfolio: portfolio.prefault({}), orders: orders.prefault({}), trackingSheet: text(600).default(""),
   currency: text(6).default(""),
   images: z.record(z.string().max(40), safeImage).default({}).refine((r) => Object.keys(r).length <= 800, "Too many images"),
 });

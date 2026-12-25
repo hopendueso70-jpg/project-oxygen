@@ -220,6 +220,17 @@ export function PortfolioPanel({ c, set }: P) {
   </>);
 }
 
+export function OrderSystemPanel({ c, set }: P) {
+  const acc = useAccount(); const isPro = acc.plan.pro; const o = c.orders; const hasOrders = c.modules.includes("orders");
+  return (<>
+    {!isPro && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">The order system is part of <b>Pro</b>. Sign in to a Pro account to turn it on. It is switched off in downloads made on a free account.</p>}
+    <label className="flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5" disabled={!isPro || !acc.session} checked={o.enabled} onChange={(e) => set({ orders: e.target.checked ? { enabled: true, ownerId: acc.session!.user.id, siteKey: o.siteKey || newId() } : { ...o, enabled: false } })} />
+      <span>Save customer orders in my account. Customers get an order number and can check their order on your website.</span></label>
+    {o.enabled && !hasOrders && <p className="text-sm text-amber-400">Turn on the Orders module in “Modules” so customers can order.</p>}
+    <div className="rounded-xl border border-line p-3 text-sm text-muted"><b className="text-fg">How it works.</b> Orders from your <b>published</b> website appear on your <a className="text-accent underline" href="/app/orders/">Orders page</a>, where you set the status (Confirmed, Out for delivery, Delivered…) and add a note customers can see. The preview here does not place real orders. Orders stop being accepted if your Pro plan ends. WhatsApp and email buttons keep working either way.</div>
+  </>);
+}
+
 export function TrackingPanel({ c, set }: P) {
   const ok = !c.trackingSheet.trim() || trackingUrl(c) !== "";
   return (<>

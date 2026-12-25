@@ -4,7 +4,7 @@ import fs from "node:fs"; import path from "node:path";
 const own = {}; const copied = {};
 const walk = (d, base = d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name), base) : [path.relative(base, path.join(d, e.name))]);
 for (const f of walk("export-template")) own[f.split(path.sep).join("/")] = fs.readFileSync(path.join("export-template", f), "utf8");
-for (const f of ["src/components/Preview.tsx", "src/components/Art.tsx", "src/components/siteCss.ts", "src/lib/engine/config.ts", "src/lib/engine/catalog.ts", "src/lib/engine/design.ts", "src/lib/engine/links.ts", "src/components/Logo.tsx", "src/components/Pay.tsx"]) {
+for (const f of ["src/components/Preview.tsx", "src/components/Art.tsx", "src/components/siteCss.ts", "src/lib/engine/config.ts", "src/lib/engine/catalog.ts", "src/lib/engine/design.ts", "src/lib/engine/links.ts", "src/lib/engine/orderApi.ts", "src/components/Logo.tsx", "src/components/Pay.tsx"]) {
   copied[f] = fs.readFileSync(f, "utf8").replace(/^"use client";\r?\n/, "");
 }
 fs.mkdirSync("src/lib/export", { recursive: true });

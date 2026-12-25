@@ -14,6 +14,7 @@ export function proFeaturesUsed(c: AppConfig): string[] {
   if (c.items.length > 100) out.push("more than 100 items");
   if (c.gallery.length > 20) out.push("more than 20 gallery pictures");
   if (c.modules.includes("portfolio")) out.push("the portfolio page");
+  if (c.orders.enabled) out.push("the order system");
   const st = c.store;
   if (st.shareLink) out.push("Share store link");
   if (st.payOnDelivery) out.push("Pay on delivery");
@@ -28,6 +29,7 @@ export function withoutPro(c: AppConfig): AppConfig {
   const d = c.design;
   return {
     ...c,
+    orders: { enabled: false, ownerId: "", siteKey: "" },
     modules: c.modules.filter((m) => m !== "portfolio").length ? c.modules.filter((m) => m !== "portfolio") : c.modules,
     portfolio: { folder: "", rate: "", rateNote: "", skills: [], videos: [] },
     gallery: c.gallery.slice(0, 20),

@@ -9,7 +9,7 @@ const cp = (from, to) => { fs.mkdirSync(path.dirname(to), { recursive: true }); 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 for (const f of walk(path.join(root, "export-template"))) cp(f, path.join(tmp, path.relative(path.join(root, "export-template"), f)));
 // keep in sync with scripts/make-template.mjs
-for (const f of ["src/components/Preview.tsx", "src/components/Art.tsx", "src/components/siteCss.ts", "src/components/Logo.tsx", "src/components/Pay.tsx", "src/lib/engine/config.ts", "src/lib/engine/catalog.ts", "src/lib/engine/design.ts", "src/lib/engine/links.ts"]) {
+for (const f of ["src/components/Preview.tsx", "src/components/Art.tsx", "src/components/siteCss.ts", "src/components/Logo.tsx", "src/components/Pay.tsx", "src/lib/engine/config.ts", "src/lib/engine/catalog.ts", "src/lib/engine/design.ts", "src/lib/engine/links.ts", "src/lib/engine/orderApi.ts"]) {
   fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true });
   fs.writeFileSync(path.join(tmp, f), fs.readFileSync(path.join(root, f), "utf8").replace(/^"use client";\r?\n/, ""));
 }

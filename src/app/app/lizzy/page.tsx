@@ -7,6 +7,7 @@ const release = { name: "Lizzy 3", items: [
   { title: "Motion effects (Pro)", body: "Content fades up as people scroll, headlines appear word by word, numbers count up and pictures drift slowly. Choose Off, Subtle or Lively." },
   { title: "Four new looks (Pro)", body: "Glass, Neo-brutal, Aurora glow and Luxe minimal change the whole feel of your website in one tap." },
   { title: "New layouts (Pro)", body: "A Spotlight home top, Bento item boxes, a floating header, a scrolling ticker and a call-to-action banner." },
+  { title: "Order system (Pro)", body: "Customers get an order number when they order on your published website and can check its status. You manage every order and add notes on your Orders page." },
   { title: "More room (Pro)", body: "Up to 500 items and 250 gallery pictures, saved safely in your account." },
   { title: "Digital portfolio (Pro)", body: "A new website type for freelancers and creatives: your rate, your skills and your videos from YouTube or Vimeo." },
   { title: "Notepad and cloud save (Pro)", body: "Keep ideas and favourite looks in a notepad, and open your apps and pictures on any device you sign in on." },

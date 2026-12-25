@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { categories, modules } from "@/lib/engine/catalog";
 import { resolveTheme } from "@/lib/engine/design";
+import { fmtOrderNo, placeOrder, statusLabel, trackOrder } from "@/lib/engine/orderApi";
 import { videoEmbed, contactLinks, digits, findTracking, floatingLink, fmtPrice, paypalId, paystackKey, parseCsv, trackingUrl } from "@/lib/engine/links";
 import { dietTags, type AppConfig, type Item, type ModuleId } from "@/lib/engine/config";
 import { Art } from "./Art";
@@ -48,6 +49,21 @@ function Track({ sheet }: { sheet: string }) {
     {st.s === "none" && <p className="sx-msg" role="status">No order was found for that number. Check it and try again, or contact the business.</p>}
     {st.s === "err" && <p className="sx-msg" role="status">The status could not be loaded right now. Please try again later.</p>}
     {st.s === "found" && <p className="sx-msg" role="status"><b>{st.status || "Found"}</b>{st.details ? <><br />{st.details}</> : null}</p>}</form>;
+}
+function OrderLookup() {
+  const [no, setNo] = useState(""); const [contact, setContact] = useState(""); const [st, setSt] = useState<{ s: "idle" | "busy" | "found" | "none" | "busy2" | "err"; status?: string; note?: string }>({ s: "idle" });
+  async function go(e: React.FormEvent) {
+    e.preventDefault(); setSt({ s: "busy" });
+    try { const r = await trackOrder(no, contact); setSt(r.result === "found" ? { s: "found", status: r.status ?? "", note: r.note ?? "" } : r.result === "busy" ? { s: "busy2" } : { s: "none" }); } catch { setSt({ s: "err" }); }
+  }
+  return <form className="sx-form" onSubmit={go}><b>Check my order</b>
+    <label>Order number<input className="sx-in" required maxLength={12} autoCapitalize="characters" value={no} onChange={(e) => { setNo(e.target.value); setSt({ s: "idle" }); }} /></label>
+    <label>Phone or email you used<input className="sx-in" required maxLength={200} value={contact} onChange={(e) => { setContact(e.target.value); setSt({ s: "idle" }); }} /></label>
+    <button className="sx-btn" disabled={st.s === "busy"}>{st.s === "busy" ? "Checking…" : "Check status"}</button>
+    {st.s === "none" && <p className="sx-msg" role="status">No order matches that number and contact. Check both and try again.</p>}
+    {st.s === "busy2" && <p className="sx-msg" role="status">Too many checks right now. Please try again in a few minutes.</p>}
+    {st.s === "err" && <p className="sx-msg" role="status">The status could not be loaded right now. Please try again later.</p>}
+    {st.s === "found" && <p className="sx-msg" role="status"><b>{statusLabel[st.status ?? ""] ?? st.status}</b>{st.note ? <><br />{st.note}</> : null}</p>}</form>;
 }
 type Line = { i: Item; qty: number };
 function FormBox({ c, kind, fields = [], intro, button, prefill, lines, note = "", onSubmit, onSent }: { note?: string; c: AppConfig; kind: Kind; fields?: ("item" | "date" | "time" | "guests")[]; intro?: React.ReactNode; button: string; prefill: string; lines: Line[]; onSubmit?: Submit; onSent: () => void }) {
@@ -122,7 +138,7 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
   const [q, setQ] = useState(""); const [tag, setTag] = useState(""); const [sort, setSort] = useState("");
   const [cmp, setCmp] = useState<string[]>([]); const [cart, setCart] = useState<Record<string, number>>({});
   const [detail, setDetail] = useState<string>(""); const [light, setLight] = useState(-1); const [showCmp, setShowCmp] = useState(false);
-  const [prefill, setPrefill] = useState(""); const [paid, setPaid] = useState(""); const [diet, setDiet] = useState(""); const [how, setHow] = useState(""); const [shared, setShared] = useState("");
+  const [prefill, setPrefill] = useState(""); const [paid, setPaid] = useState(""); const [diet, setDiet] = useState(""); const [placed, setPlaced] = useState(""); const [how, setHow] = useState(""); const [shared, setShared] = useState("");
   const pages = c.modules.filter((m) => m !== "search") as ModuleId[];
   const nav: [Page, string][] = [["home", "Home"], ...pages.map((m) => [m, m === "catalogue" ? cat?.itemsLabel ?? modules[m].label : modules[m].label] as [Page, string])];
   const cur: Page = page === "home" || pages.includes(page as ModuleId) ? page : "home";
@@ -167,7 +183,14 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
   const addBtn = (i: Item) => ordering ? { cta: "Add", onCta: () => setCart({ ...cart, [i.id]: (cart[i.id] ?? 0) + 1 }) } : { cta: "Enquire", onCta: () => enquire(i) };
 
   const lines: Line[] = cartLines.map((i) => ({ i, qty: cart[i.id] }));
-  const Form = (p: { kind: Kind; fields?: ("item" | "date" | "time" | "guests")[]; intro?: React.ReactNode; button: string }) => <FormBox key={p.kind} c={c} prefill={prefill} lines={lines} note={how} onSubmit={onSubmit} onSent={() => setCart({})} {...p} />;
+  const ordersOn = !!pub && c.orders.enabled && !!c.orders.ownerId;
+  const submit: Submit | undefined = ordersOn ? async (kind, p) => {
+    if (kind !== "order") { if (onSubmit) return onSubmit(kind, p); throw new Error("Please use WhatsApp or email to contact the business."); }
+    const ps = lines.map((l) => num(l.i.price)); const total = lines.length > 0 && ps.every((x) => x !== null) ? lines.reduce((t, l) => t + (num(l.i.price) ?? 0) * l.qty, 0) : null;
+    const no = await placeOrder({ owner: c.orders.ownerId, site: c.orders.siteKey, name: p.name, contact: p.contact, message: p.message, items: lines.map((l) => ({ title: l.i.title, qty: l.qty, price: l.i.price })), total: total === null ? "" : `${c.currency || ""}${total.toLocaleString()}`, pay: /PAID ONLINE/.test(p.message) ? "Paid online" : (p.message.match(/Payment: ([^\n]+)/)?.[1] ?? "") });
+    setPlaced(no);
+  } : onSubmit;
+  const Form = (p: { kind: Kind; fields?: ("item" | "date" | "time" | "guests")[]; intro?: React.ReactNode; button: string }) => <FormBox key={p.kind} c={c} prefill={prefill} lines={lines} note={how} onSubmit={submit} onSent={() => setCart({})} {...p} />;
 
   const links = contactLinks(c); const flt = floatingLink(c);
   const contactBlock = (
@@ -239,16 +262,18 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
         const summary = cartLines.map((i) => `${cart[i.id]} x ${i.title}`).join(", ");
         return cartLines.length > 0 && (paystackKey(c) || paypalId(c)) ? <div style={{ marginBottom: 22 }}><PayBox c={c} total={total} summary={summary} onPaid={async (p) => {
           const msg = `PAID ONLINE via ${p.via}\nReference: ${p.reference}\nAmount: ${p.amount}\n${summary}`;
-          try { if (onSubmit) await onSubmit("order", { name: p.name || "Customer", contact: p.email, message: msg }); } catch {}
+          try { if (submit) await submit("order", { name: p.name || "Customer", contact: p.email, message: msg }); } catch {}
           setCart({}); setPaid(`Payment received through ${p.via}. Your reference is ${p.reference}. ${c.businessName} will confirm your order shortly.`);
         }} /></div> : null; })()}
       {paid && <p className="sx-msg" role="status" style={{ marginBottom: 16 }}>{paid}</p>}
-      {Form({ kind: "order", button: "Send order request", intro: <p className="sx-msg">{paystackKey(c) || paypalId(c) ? "You can pay online above, or send the request below and arrange payment with the business." : "Online payment is not connected. The business will confirm the total and how to pay."}</p> })}</>);
+      {placed && <p className="sx-msg" role="status" style={{ marginBottom: 16 }}><b>Order placed. Your order number is {fmtOrderNo(placed)}.</b><br />Keep it safe. You can check your order below with this number and the phone or email you gave.</p>}
+      {Form({ kind: "order", button: "Send order request", intro: <p className="sx-msg">{paystackKey(c) || paypalId(c) ? "You can pay online above, or send the request below and arrange payment with the business." : "Online payment is not connected. The business will confirm the total and how to pay."}</p> })}
+      {ordersOn && <div style={{ marginTop: 22 }}><OrderLookup /></div>}</>);
     if (cm === "portfolio") return <>{heading(cm)}
       {(c.portfolio.rate || c.portfolio.rateNote) && <div className="sx-card" style={{ marginBottom: 18 }}><div className="body"><span className="sx-tag">Rate</span><h3>{c.portfolio.rate}</h3>{c.portfolio.rateNote && <p className="d">{c.portfolio.rateNote}</p>}</div></div>}
       {c.portfolio.skills.length > 0 && <div className="sx-card" style={{ marginBottom: 18 }}><div className="body"><span className="sx-tag">Skills</span><div className="sx-tools" style={{ marginTop: 8 }}>{c.portfolio.skills.map((k) => <span key={k.id} className="sx-chip">{k.name}{k.level ? ` · ${k.level}` : ""}</span>)}</div></div></div>}
       {c.portfolio.videos.length > 0 ? <div className="sx-grid">{c.portfolio.videos.map((v) => { const e = videoEmbed(v.url); return <div key={v.id} className="sx-card"><div style={{ aspectRatio: "16/9", background: "#000" }}>{e ? (e.kind === "iframe" ? <iframe src={e.src} title={v.title || "Video"} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" style={{ width: "100%", height: "100%", border: 0 }} /> : <video src={e.src} controls preload="metadata" playsInline style={{ width: "100%", height: "100%" }} />) : <p className="sx-msg">This video link is not supported. Use a YouTube or Vimeo link.</p>}</div>{v.title && <div className="body"><h3>{v.title}</h3></div>}</div>; })}</div> : <p className="sx-msg">{modules.portfolio.empty}</p>}</>;
-    if (cm === "tracking") return <>{heading(cm)}<Track sheet={trackingUrl(c)} /></>;
+    if (cm === "tracking") return <>{heading(cm)}{ordersOn && <><OrderLookup /><div style={{ height: 18 }} /></>}{(!ordersOn || trackingUrl(c)) && <Track sheet={trackingUrl(c)} />}</>;
     if (cm === "testimonials") return <>{heading(cm)}{c.testimonials.length === 0 ? <p className="sx-msg">{modules.testimonials.empty}</p> : <div className={`sx-grid sx-quotes ${c.design.reviews}`}>{c.testimonials.map((x) => <div key={x.id} className="sx-card sx-quote"><p>“{x.quote}”</p><span>{x.author}</span></div>)}</div>}</>;
     if (cm === "team") return <>{heading(cm)}{c.team.length === 0 ? <p className="sx-msg">{modules.team.empty}</p> : <div className="sx-grid">{c.team.map((m) => <div key={m.id} className="sx-card"><Pic slot={`team-${m.id}`} label={m.name} /><div className="body"><h3>{m.name}</h3><span className="sx-tag">{m.role}</span></div></div>)}</div>}</>;
     return <>{heading("contact")}{contactBlock}</>;

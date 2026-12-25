@@ -5,9 +5,25 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# Security headers. The Content-Security-Policy lists every outside address Oxygen talks to.
+# If you add a new AI provider or service, add its address to connect-src (or script-src / frame-src) here.
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(self \"https://js.paystack.co\" \"https://www.paypal.com\"), usb=(), serial=(), interest-cohort=()"
+    Content-Security-Policy = "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' https://js.paystack.co https://www.paypal.com https://www.paypalobjects.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://api.openai.com https://api.anthropic.com https://api.mistral.ai https://api.groq.com https://api.cerebras.ai https://openrouter.ai https://generativelanguage.googleapis.com https://docs.google.com https://*.googleusercontent.com https://js.paystack.co https://api.paystack.co https://www.paypal.com https://*.paypal.com; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://checkout.paystack.com https://js.paystack.co https://www.paypal.com https://*.paypal.com; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/drop-template/*"
+  [headers.values]
     X-Frame-Options = "SAMEORIGIN"

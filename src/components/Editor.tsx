@@ -9,7 +9,7 @@ import { AiPanel } from "./AiPanel";
 import { limits } from "@/lib/pro";
 import { dietTags } from "@/lib/engine/config";
 import { useAccount } from "@/lib/cloud";
-import { ContactPanel, PortfolioPanel, StorePanel, PaymentsPanel, TrackingPanel, LogoPanel, LookPanel, OrderPanel, PricePanel, ShareAndStats } from "./DesignEditor";
+import { ContactPanel, OrderSystemPanel, PortfolioPanel, StorePanel, PaymentsPanel, TrackingPanel, LogoPanel, LookPanel, OrderPanel, PricePanel, ShareAndStats } from "./DesignEditor";
 
 type Props = { value: AppConfig; onChange: (c: AppConfig) => void };
 const Section = ({ title, hint, children, open }: { title: string; hint?: string; children: React.ReactNode; open?: boolean }) => (
@@ -76,6 +76,8 @@ export function Editor({ value: c, onChange }: Props) {
       <Section title="Contact and social links" hint="How customers reach you"><ContactPanel c={c} set={set} setImage={setImage} /></Section>
 
       <Section title="Online payments" hint="PayPal and Paystack buttons on your Orders page"><PaymentsPanel c={c} set={set} setImage={setImage} /></Section>
+
+      <Section title="Order system (Pro)" hint="Save orders, give customers an order number, track status"><OrderSystemPanel c={c} set={set} setImage={setImage} /></Section>
 
       <Section title="Portfolio: rate, skills, videos (Pro)" hint="For freelancers and creatives"><PortfolioPanel c={c} set={set} setImage={setImage} /></Section>
 
