@@ -11,7 +11,7 @@ export default function Settings() {
   const [confirm, setConfirm] = useState(false); const [msg, setMsg] = useState("");
   async function wipe() {
     if (!confirm) return setConfirm(true);
-    for (const a of await store.apps()) await store.deleteApp(a.id);
+    for (const a of await store.apps()) await store.deleteApp(a.id, { keepCloud: true });
     setConfirm(false); setMsg("All applications were removed from this browser.");
   }
   return (<>

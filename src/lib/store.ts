@@ -9,9 +9,10 @@ export interface Store {
   apps(): Promise<App[]>;
   createApp(config: AppConfig): Promise<string>;
   saveApp(id: string, config: AppConfig): Promise<void>;
-  deleteApp(id: string): Promise<void>;
+  deleteApp(id: string, opts?: { keepCloud?: boolean }): Promise<void>;
   saveDelivery(id: string, steps: Steps, liveUrl: string): Promise<void>;
   activity(): Promise<Activity[]>;
+  importApp(id: string, config: AppConfig): Promise<void>;
 }
 
 const KEY = "oxygen.apps.v1";
@@ -56,6 +57,8 @@ async function write(data: Data) {
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 function log(d: Data, title: string, body: string) { d.activity = [{ id: uid(), title, body, at: new Date().toISOString() }, ...d.activity].slice(0, 50); }
 
+const cloudPush = (id: string, c: AppConfig) => import("./sync").then((m) => m.pushApp(id, c)).catch(() => {});
+
 export const store: Store = {
   async apps() {
     return (await load()).apps.flatMap((a) => { const c = appConfigSchema.safeParse(a.config); return c.success ? [{ ...a, config: c.data }] : []; });
@@ -63,17 +66,22 @@ export const store: Store = {
   async createApp(config) {
     const d = await load(); const id = uid();
     d.apps = [{ id, name: config.businessName, status: "draft", liveUrl: null, delivery: {}, config: appConfigSchema.parse(config), createdAt: new Date().toISOString() }, ...d.apps];
-    log(d, "Application created", config.businessName); await write(d); return id;
+    log(d, "Application created", config.businessName); await write(d); void cloudPush(id, d.apps[0].config); return id;
   },
   async saveApp(id, config) {
     const d = await load(); const x = d.apps.find((v) => v.id === id); if (!x) throw new Error("Application not found");
-    x.config = appConfigSchema.parse(config); x.name = config.businessName; log(d, "Application saved", x.name); await write(d);
+    x.config = appConfigSchema.parse(config); x.name = config.businessName; log(d, "Application saved", x.name); await write(d); void cloudPush(id, x.config);
   },
-  async deleteApp(id) { const d = await load(); const x = d.apps.find((v) => v.id === id); d.apps = d.apps.filter((v) => v.id !== id); if (x) log(d, "Application deleted", x.name); await write(d); },
+  async deleteApp(id, opts) { const d = await load(); const x = d.apps.find((v) => v.id === id); d.apps = d.apps.filter((v) => v.id !== id); if (x) log(d, "Application deleted", x.name); await write(d); if (!opts?.keepCloud) void import("./sync").then((m) => m.removeApp(id)); },
   async saveDelivery(id, steps, liveUrl) {
     const d = await load(); const x = d.apps.find((v) => v.id === id); if (!x) throw new Error("Application not found");
     if (liveUrl && !/^https:\/\/\S{4,255}$/.test(liveUrl)) throw new Error("Enter your website address starting with https://");
     x.delivery = steps; x.liveUrl = liveUrl || null; await write(d);
   },
   async activity() { return (await load()).activity; },
+  async importApp(id, config) {
+    const d = await load(); if (d.apps.some((v) => v.id === id)) return;
+    d.apps = [{ id, name: config.businessName, status: "draft", liveUrl: null, delivery: {}, config: appConfigSchema.parse(config), createdAt: new Date().toISOString() }, ...d.apps];
+    log(d, "Application restored from your account", config.businessName); await write(d);
+  },
 };
