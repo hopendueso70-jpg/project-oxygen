@@ -39,7 +39,7 @@ export const itemLayouts = ["grid", "list", "feature", "compact", "bento"] as co
 export const galleryLayouts = ["grid", "mosaic", "strip"] as const;
 export const reviewLayouts = ["cards", "spotlight"] as const;
 export const faqLayouts = ["list", "columns"] as const;
-export const headerStyles = ["bar", "light", "centered", "floating"] as const;
+export const headerStyles = ["bar", "light", "centered", "floating", "dropdown"] as const;
 export const homeSections = ["stats", "explore", "items", "gallery", "reviews", "faq"] as const;
 /** Extra home sections that belong to Pro. They are never in a new app's default order. */
 export const proSections = ["ticker", "cta"] as const;
@@ -47,6 +47,11 @@ export const allSections = [...homeSections, ...proSections] as const;
 export type HomeSection = (typeof allSections)[number];
 export const siteLayouts = ["classic", "summit", "orbit"] as const;
 export const siteLayoutLabels: Record<(typeof siteLayouts)[number], string> = { classic: "Classic", summit: "Summit (full-screen enterprise)", orbit: "Orbit (3D floating motion)" };
+export const sceneIds = ["studio", "aurora", "sunset", "midnight", "mint"] as const;
+export const sceneLabels: Record<(typeof sceneIds)[number], string> = { studio: "Studio light", aurora: "Aurora", sunset: "Sunset", midnight: "Midnight spotlight", mint: "Fresh mint" };
+export const modelKinds = ["auto", "cutout", "jar", "bottle", "box", "shoe"] as const;
+export const modelLabels: Record<(typeof modelKinds)[number], string> = { auto: "Automatic", cutout: "My picture, made 3D", jar: "Jar", bottle: "Bottle", box: "Box", shoe: "Sneaker" };
+export const menuSides = ["left", "right"] as const;
 export const looks = ["", "glass", "brutal", "aurora", "luxe"] as const;
 export const lookLabels: Record<(typeof looks)[number], string> = { "": "Standard", glass: "Glass", brutal: "Neo-brutal", aurora: "Aurora glow", luxe: "Luxe minimal" };
 export const motionLevels = ["off", "subtle", "lively"] as const;
@@ -55,7 +60,7 @@ export const homeSectionLabels: Record<HomeSection, string> = { stats: "Numbers"
 export const heroLabels: Record<(typeof heroLayouts)[number], string> = { split: "Picture right", reverse: "Picture left", full: "Picture as background", centered: "Centred", minimal: "Words only", spotlight: "Spotlight" };
 export const itemLabels: Record<(typeof itemLayouts)[number], string> = { grid: "Grid", list: "List", feature: "Feature first", compact: "Compact", bento: "Bento boxes" };
 export const galleryLabels: Record<(typeof galleryLayouts)[number], string> = { grid: "Square grid", mosaic: "Mosaic", strip: "Scrolling strip" };
-export const headerLabels: Record<(typeof headerStyles)[number], string> = { bar: "Colour bar", light: "Light", centered: "Centred", floating: "Floating pill" };
+export const headerLabels: Record<(typeof headerStyles)[number], string> = { bar: "Colour bar", light: "Light", centered: "Centred", floating: "Floating pill", dropdown: "Drop-down menu" };
 
 export const currencies = ["₦", "$", "£", "€", "GH₵", "KSh", "R", "CFA"] as const;
 
@@ -97,7 +102,7 @@ export function pickDesign(seed: string, category: string): Pick<AppConfig, "des
     design: {
       palette, font, radius: pick(["sharp", "soft", "round"] as const, h >>> 7), density: pick(["cozy", "cozy", "airy", "compact"] as const, h >>> 9),
       items: pick(pool.items, h >>> 11), gallery: pick(galleryLayouts, h >>> 13), reviews: pick(reviewLayouts, h >>> 15), faq: pick(faqLayouts, h >>> 17),
-      header: pick(["bar", "light", "centered"] as const, h >>> 19), order: [...homeSections], look: "", motion: "off", heroDim: 72, layout: category === "enterprise-summit" ? "summit" : category === "orbit-showcase" ? "orbit" : "classic",
+      header: category === "orbit-showcase" ? "dropdown" : pick(["bar", "light", "centered"] as const, h >>> 19), order: [...homeSections], look: "", motion: "off", heroDim: 72, scene: category === "orbit-showcase" ? pick(["studio", "aurora", "sunset", "midnight", "mint"] as const, h >>> 21) : "studio", menuSide: "right", layout: category === "enterprise-summit" ? "summit" : category === "orbit-showcase" ? "orbit" : "classic",
     },
   };
 }

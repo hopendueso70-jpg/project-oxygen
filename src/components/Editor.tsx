@@ -9,7 +9,7 @@ import { AiPanel } from "./AiPanel";
 import { limits } from "@/lib/pro";
 import { dietTags } from "@/lib/engine/config";
 import { useAccount } from "@/lib/cloud";
-import { ContactPanel, OrderSystemPanel, PortfolioPanel, StorePanel, PaymentsPanel, TrackingPanel, LogoPanel, LookPanel, OrderPanel, PricePanel, ShareAndStats } from "./DesignEditor";
+import { LegalPanel, Model3DPanel, ContactPanel, OrderSystemPanel, PortfolioPanel, StorePanel, PaymentsPanel, TrackingPanel, LogoPanel, LookPanel, OrderPanel, PricePanel, ShareAndStats } from "./DesignEditor";
 
 type Props = { value: AppConfig; onChange: (c: AppConfig) => void };
 const Section = ({ title, hint, children, open }: { title: string; hint?: string; children: React.ReactNode; open?: boolean }) => (
@@ -71,6 +71,10 @@ export function Editor({ value: c, onChange }: Props) {
 
       <Section title="Look" hint="Style, colours, fonts and layouts"><LookPanel c={c} set={set} setImage={setImage} /></Section>
 
+      <Section title="3D products and scene (Pro)" hint="Orbit layout: turn products into 3D, pick the background"><Model3DPanel c={c} set={set} setImage={setImage} /></Section>
+
+      <Section title="Privacy and refund pages (Pro)" hint="Shown in the menu and footer"><LegalPanel c={c} set={set} setImage={setImage} /></Section>
+
       <Section title="Home page sections" hint="Choose and reorder what appears"><OrderPanel c={c} set={set} setImage={setImage} /></Section>
 
       <Section title="Contact and social links" hint="How customers reach you"><ContactPanel c={c} set={set} setImage={setImage} /></Section>
@@ -116,7 +120,7 @@ export function Editor({ value: c, onChange }: Props) {
             <div><span className="mb-2 block text-sm text-muted">Dietary tags (food and retail) {!isPro && <b>· Pro</b>}</span><div className="flex flex-wrap gap-2">{dietTags.map((t) => { const on = i.diet.includes(t); return <button type="button" key={t} disabled={!isPro} aria-pressed={on} className={`chip ${on ? "chip-on" : ""}`} onClick={() => upd("items", i.id, { diet: on ? i.diet.filter((x) => x !== t) : [...i.diet, t], sample: false })}>{t}</button>; })}</div></div>
             <Del onClick={() => del("items", i.id)} />
           </div>))}
-        {c.items.length < limits(isPro).items && <button type="button" className="btn-2 w-full" onClick={() => set({ items: [...c.items, { id: newId(), title: "New item", description: "", price: "", tag: "", meta: "", imagePrompt: imagePromptFor(c.category, "New item", c.businessName), sample: false, diet: [] }] })}>＋ Add item</button>}
+        {c.items.length < limits(isPro).items && <button type="button" className="btn-2 w-full" onClick={() => set({ items: [...c.items, { id: newId(), title: "New item", description: "", price: "", tag: "", meta: "", imagePrompt: imagePromptFor(c.category, "New item", c.businessName), sample: false, diet: [], model: "auto", modelColor: "", modelAccent: "" }] })}>＋ Add item</button>}
       </Section>
 
       <Section title="Gallery" hint={`${c.gallery.length} of ${limits(isPro).gallery}`}>

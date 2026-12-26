@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { allSections, faqLayouts, galleryLayouts, headerStyles, heroLayouts, homeSections, itemLayouts, looks, motionLevels, reviewLayouts, siteLayouts } from "./design";
+import { menuSides, modelKinds, sceneIds, allSections, faqLayouts, galleryLayouts, headerStyles, heroLayouts, homeSections, itemLayouts, looks, motionLevels, reviewLayouts, siteLayouts } from "./design";
 
 /** The contract between any generator (template builder, Claude) and the renderer. Version 1 configs are upgraded on read. */
 export const moduleIds = ["catalogue","search","enquiries","bookings","orders","gallery","courses","appointments","tracking","events","testimonials","team","portfolio","contact"] as const;
@@ -18,7 +18,7 @@ const design = z.object({
   items: z.enum(itemLayouts).default("grid"), gallery: z.enum(galleryLayouts).default("grid"), reviews: z.enum(reviewLayouts).default("cards"),
   faq: z.enum(faqLayouts).default("list"), header: z.enum(headerStyles).default("bar"),
   order: z.array(z.enum(allSections)).max(8).default([...homeSections]),
-  look: z.enum(looks).default(""), layout: z.enum(siteLayouts).default("classic"), motion: z.enum(motionLevels).default("off"), heroDim: z.number().int().min(0).max(90).default(72),
+  look: z.enum(looks).default(""), layout: z.enum(siteLayouts).default("classic"), scene: z.enum(sceneIds).default("studio"), menuSide: z.enum(menuSides).default("right"), motion: z.enum(motionLevels).default("off"), heroDim: z.number().int().min(0).max(90).default(72),
 });
 const brand = z.object({
   logoMode: z.enum(["none", "image", "text"]).default("none"), logoText: text(24).default(""), logoShape: z.enum(["none", "circle", "rounded", "square"]).default("rounded"),
@@ -50,6 +50,7 @@ const portfolio = z.object({
   skills: z.array(z.object({ id, name: text(50), level: text(30) })).max(30).default([]),
   videos: z.array(z.object({ id, title: text(80), url: text(300) })).max(12).default([]),
 });
+const legal = z.object({ privacy: text(5000).default(""), refund: text(5000).default("") });
 const orders = z.object({ enabled: z.boolean().default(false), ownerId: z.string().regex(/^[0-9a-f-]{36}$/i).or(z.literal("")).default(""), siteKey: id.or(z.literal("")).default("") });
 const analytics = z.object({ kind: z.enum(["none", "umami", "ga4"]).default("none"), id: text(60).default("") });
 
@@ -68,13 +69,13 @@ const base = z.object({
   heroLayout: z.enum(heroLayouts).default("split"),
   heroPrompt: text(400).default(""),
   modules: z.array(z.enum(moduleIds)).min(1),
-  items: z.array(z.object({ id, title: text(80), description: text(300), price: text(40), tag: text(30), meta: text(60), imagePrompt: text(300).default(""), sample: z.boolean().default(false), diet: z.array(z.enum(dietTags)).max(8).default([]) })).max(500).default([]),
+  items: z.array(z.object({ id, title: text(80), description: text(300), price: text(40), tag: text(30), meta: text(60), imagePrompt: text(300).default(""), sample: z.boolean().default(false), diet: z.array(z.enum(dietTags)).max(8).default([]), model: z.enum(modelKinds).default("auto"), modelColor: z.union([hex, z.literal("")]).default(""), modelAccent: z.union([hex, z.literal("")]).default("") })).max(500).default([]),
   gallery: z.array(z.object({ id, caption: text(80), imagePrompt: text(300).default("") })).max(250).default([]),
   faqs: z.array(z.object({ id, q: text(120), a: text(400) })).max(8).default([]),
   stats: z.array(z.object({ id, label: text(30), value: text(20) })).max(4).default([]),
   testimonials: z.array(z.object({ id, quote: text(300), author: text(60) })).max(6).default([]),
   team: z.array(z.object({ id, name: text(60), role: text(60) })).max(8).default([]),
-  design: design.prefault({}), brand: brand.prefault({}), contact: contact.prefault({}), seo: seo.prefault({}), analytics: analytics.prefault({}), payments: payments.prefault({}), store: store.prefault({}), portfolio: portfolio.prefault({}), orders: orders.prefault({}), trackingSheet: text(600).default(""),
+  design: design.prefault({}), brand: brand.prefault({}), contact: contact.prefault({}), seo: seo.prefault({}), analytics: analytics.prefault({}), payments: payments.prefault({}), store: store.prefault({}), portfolio: portfolio.prefault({}), legal: legal.prefault({}), orders: orders.prefault({}), trackingSheet: text(600).default(""),
   currency: text(6).default(""),
   images: z.record(z.string().max(40), safeImage).default({}).refine((r) => Object.keys(r).length <= 800, "Too many images"),
 });

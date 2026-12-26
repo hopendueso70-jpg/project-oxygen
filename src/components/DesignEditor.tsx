@@ -8,6 +8,11 @@ import { isUploadedVideo, MAX_VIDEOS, MAX_VIDEO_MB, removeVideoFile, uploadVideo
 import { addNote, applyPreset, listNotes, lookPreset, type Note } from "@/lib/notes";
 import { siteLayoutLabels, siteLayouts, currencies, fontPairs, lookLabels, looks, motionLabels, motionLevels, proSections, galleryLabels, galleryLayouts, headerLabels, headerStyles, heroLabels, heroLayouts, homeSectionLabels, homeSections, itemLabels, itemLayouts, palettes, resolveTheme } from "@/lib/engine/design";
 import { analyticsSnippet, contactLinks, paypalId, paystackKey, trackingUrl } from "@/lib/engine/links";
+import { Stage3D } from "./Stage3D";
+import { stageItems } from "@/lib/engine/three/items";
+import { removeBackground } from "@/lib/cutout";
+import { starterPrivacy, starterRefund } from "@/lib/engine/legal";
+import { menuSides, modelKinds, modelLabels, sceneIds, sceneLabels } from "@/lib/engine/design";
 import { renderIconPng } from "@/lib/logo";
 import { uploadIcon, uploadImage } from "@/lib/images";
 
@@ -245,3 +250,46 @@ export function TrackingPanel({ c, set }: P) {
   </>);
 }
 
+
+export function Model3DPanel({ c, set, setImage }: P) {
+  const isPro = useAccount().plan.pro; const d = c.design; const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(""); const [tol, setTol] = useState(38); const [undo, setUndo] = useState<Record<string, string>>({});
+  const orbit = d.layout === "orbit"; const list = c.items.slice(0, 5);
+  const upItem = (id: string, p: Partial<AppConfig["items"][number]>) => set({ items: c.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
+  async function cut(id: string) {
+    const src = c.images[`item-${id}`]; if (!src) { setMsg("Add a picture for this item first (in Pictures below)."); return; }
+    setBusy(id); setMsg("");
+    try { const out = await removeBackground(src, tol); setUndo((u) => ({ ...u, [id]: src })); setImage(`item-${id}`, out); upItem(id, { model: "cutout" }); setMsg("Background removed. The product is now a 3D object."); } catch (e) { setMsg((e as Error).message); }
+    setBusy("");
+  }
+  return (<>
+    {!isPro && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">3D products are part of <b>Pro</b>.</p>}
+    {!orbit && <p className="rounded-xl border border-line p-3 text-sm">3D products show on the <b>Orbit</b> layout. Pick “Orbit” under Look → Website layout.</p>}
+    <div className="relative h-64 overflow-hidden rounded-xl border border-line" style={{ background: "radial-gradient(70% 60% at 50% 38%,#fff,#aab3c0)" }}>{list.length > 0 ? <Stage3D items={stageItems(c)} label="Preview" /> : <p className="p-4 text-sm text-muted">Add items to see them in 3D.</p>}</div>
+    <p className="text-xs text-muted">Move your mouse over the preview or drag it with a finger to turn the products.</p>
+    <Chips label="Background scene" value={d.scene} options={sceneIds} labels={sceneLabels} isPro={isPro} onPick={(scene) => set({ design: { ...d, scene } })} />
+    <Upload label="Use my own background picture" has={!!c.images.scene} onFile={async (f) => { setImage("scene", await uploadImage(f)); }} onClear={() => setImage("scene", null)} />
+    <Chips label="Menu button side" value={d.menuSide} options={menuSides} labels={{ left: "Left", right: "Right" }} onPick={(menuSide) => set({ design: { ...d, menuSide } })} />
+    <Range label="Background removal strength" value={tol} min={10} max={90} step={4} onChange={setTol} />
+    {list.map((i) => { const kind = i.model; return <div key={i.id} className="space-y-2 rounded-xl border border-line p-3"><b>{i.title || "Item"}</b>
+      <Chips label="Make it" value={kind} options={modelKinds} labels={modelLabels} isPro={isPro} onPick={(model) => upItem(i.id, { model })} />
+      <div className="flex flex-wrap items-center gap-3 text-sm"><label className="flex items-center gap-2">Colour<input type="color" aria-label="Colour" value={i.modelColor || "#c81e2d"} onChange={(e) => upItem(i.id, { modelColor: e.target.value })} /></label>
+        <label className="flex items-center gap-2">Lid / trim<input type="color" aria-label="Trim colour" value={i.modelAccent || "#c9a227"} onChange={(e) => upItem(i.id, { modelAccent: e.target.value })} /></label>
+        {(i.modelColor || i.modelAccent) && <button type="button" className="chip" onClick={() => upItem(i.id, { modelColor: "", modelAccent: "" })}>Reset colours</button>}</div>
+      <div className="flex flex-wrap gap-2"><button type="button" className="btn-2" disabled={!isPro || busy === i.id} onClick={() => cut(i.id)}>{busy === i.id ? "Working…" : "Remove picture background and make 3D"}</button>
+        {undo[i.id] && <button type="button" className="chip" onClick={() => { setImage(`item-${i.id}`, undo[i.id]); setUndo((u) => { const n = { ...u }; delete n[i.id]; return n; }); }}>Undo</button>}</div></div>; })}
+    {msg && <p role="status" className="text-sm text-muted">{msg}</p>}
+    <p className="text-xs text-muted">Jars, bottles, boxes and sneakers are built in. For anything else, upload a clear product photo on a plain background and press the button: the background is removed and the shape is turned into a thick 3D object. This works best for flat-faced products.</p>
+  </>);
+}
+
+export function LegalPanel({ c, set }: P) {
+  const isPro = useAccount().plan.pro; const lg = c.legal;
+  return (<>
+    {!isPro && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">Privacy and Refund pages are part of <b>Pro</b>.</p>}
+    <p className="rounded-xl border border-line p-3 text-sm text-muted">The starter text below is a general template, not legal advice. Read it, change it to match how you really work, and have a professional check it if your business needs that.</p>
+    {([["privacy", "Privacy policy", () => starterPrivacy(c.businessName, c.contactEmail)], ["refund", "Refund policy", () => starterRefund(c.businessName)]] as const).map(([k, title, mk]) => <div key={k} className="space-y-2"><span className="block text-sm text-muted">{title}</span>
+      <textarea className="input min-h-32" disabled={!isPro} maxLength={5000} value={lg[k]} onChange={(e) => set({ legal: { ...lg, [k]: e.target.value } })} placeholder="Empty means the page is not shown." />
+      <button type="button" className="chip" disabled={!isPro} onClick={() => set({ legal: { ...lg, [k]: mk() } })}>Write starter text</button></div>)}
+    <p className="text-xs text-muted">About, FAQs, Privacy and Refund pages appear in the menu and the footer. About uses your story text, and FAQs uses your Questions and answers.</p>
+  </>);
+}

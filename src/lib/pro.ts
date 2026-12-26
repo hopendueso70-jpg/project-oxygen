@@ -10,6 +10,8 @@ export function proFeaturesUsed(c: AppConfig): string[] {
   if (c.heroLayout === "spotlight") out.push("the Spotlight home top");
   if (d.items === "bento") out.push("Bento items");
   if (d.header === "floating") out.push("the floating header");
+  if (d.header === "dropdown") out.push("the drop-down menu header");
+  if (c.legal.privacy || c.legal.refund) out.push("Privacy and Refund pages");
   if (d.order.some((k) => k === "ticker" || k === "cta")) out.push("Pro home sections");
   if (c.items.length > 100) out.push("more than 100 items");
   if (c.gallery.length > 20) out.push("more than 20 gallery pictures");
@@ -32,13 +34,14 @@ export function withoutPro(c: AppConfig): AppConfig {
     ...c,
     orders: { enabled: false, ownerId: "", siteKey: "" },
     modules: c.modules.filter((m) => m !== "portfolio").length ? c.modules.filter((m) => m !== "portfolio") : c.modules,
+    legal: { privacy: "", refund: "" },
     portfolio: { folder: "", rate: "", rateNote: "", skills: [], videos: [] },
     gallery: c.gallery.slice(0, 20),
     store: { shareLink: false, payOnDelivery: false, deliveryName: "", deliveryPhone: "", deliveryNote: "", banks: [] },
-    items: c.items.slice(0, 100).map((i) => ({ ...i, diet: [] })),
+    items: c.items.slice(0, 100).map((i) => ({ ...i, diet: [], model: "auto" as const, modelColor: "", modelAccent: "" })),
     heroLayout: c.heroLayout === "spotlight" ? "split" : c.heroLayout,
     design: {
-      ...d, look: "", motion: "off", layout: "classic", items: d.items === "bento" ? "grid" : d.items, header: d.header === "floating" ? "bar" : d.header,
+      ...d, look: "", motion: "off", layout: "classic", items: d.items === "bento" ? "grid" : d.items, header: d.header === "floating" || d.header === "dropdown" ? "bar" : d.header, scene: "studio",
       order: d.order.filter((k) => k !== "ticker" && k !== "cta"),
     },
   };

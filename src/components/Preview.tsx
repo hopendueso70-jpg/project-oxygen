@@ -1,18 +1,21 @@
 "use client";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { categories, modules } from "@/lib/engine/catalog";
 import { resolveTheme } from "@/lib/engine/design";
 import { fmtOrderNo, placeOrder, statusLabel, trackOrder } from "@/lib/engine/orderApi";
 import { videoEmbed, contactLinks, digits, findTracking, floatingLink, fmtPrice, paypalId, paystackKey, parseCsv, trackingUrl } from "@/lib/engine/links";
 import { dietTags, type AppConfig, type Item, type ModuleId } from "@/lib/engine/config";
 import { Art } from "./Art";
+import { Stage3D } from "./Stage3D";
+import { stageItems } from "@/lib/engine/three/items";
+import type { StageHandle } from "@/lib/engine/three/stage";
 import { Mark, onColor } from "./Logo";
 import { PayBox } from "./Pay";
 import { siteCss } from "./siteCss";
 
 type Kind = "enquiry" | "booking" | "appointment" | "order";
 export type Submit = (kind: Kind, p: { name: string; contact: string; message: string }) => Promise<void>;
-type Page = "home" | ModuleId;
+type Page = "home" | ModuleId | "about" | "faqs" | "privacy" | "refund";
 
 const num = (p: string) => { const v = parseFloat(p.replace(/,/g, "").replace(/[^0-9.]/g, "")); return Number.isFinite(v) && p.trim() ? v : null; };
 
@@ -49,46 +52,6 @@ function Track({ sheet }: { sheet: string }) {
     {st.s === "none" && <p className="sx-msg" role="status">No order was found for that number. Check it and try again, or contact the business.</p>}
     {st.s === "err" && <p className="sx-msg" role="status">The status could not be loaded right now. Please try again later.</p>}
     {st.s === "found" && <p className="sx-msg" role="status"><b>{st.status || "Found"}</b>{st.details ? <><br />{st.details}</> : null}</p>}</form>;
-}
-type Slot = { x: number; y: number; s: number; r: number; z: number };
-const SLOTS: Slot[][] = [
-  [{ x: 0, y: 0, s: 1.1, r: 0, z: 5 }],
-  [{ x: -0.2, y: 0, s: 1.1, r: -4, z: 5 }, { x: 0.46, y: 0.06, s: 0.78, r: 12, z: 3 }],
-  [{ x: 0, y: -0.02, s: 1.15, r: -3, z: 5 }, { x: 0.58, y: 0.08, s: 0.8, r: 13, z: 3 }, { x: -0.58, y: 0.08, s: 0.8, r: -13, z: 3 }],
-  [{ x: 0, y: -0.02, s: 1.15, r: -3, z: 5 }, { x: 0.58, y: 0.08, s: 0.8, r: 13, z: 3 }, { x: 0.98, y: -0.06, s: 0.55, r: 24, z: 1 }, { x: -0.58, y: 0.08, s: 0.8, r: -13, z: 3 }],
-  [{ x: 0, y: -0.02, s: 1.15, r: -3, z: 5 }, { x: 0.58, y: 0.08, s: 0.8, r: 13, z: 3 }, { x: 0.98, y: -0.06, s: 0.55, r: 24, z: 1 }, { x: -0.98, y: -0.06, s: 0.55, r: -24, z: 1 }, { x: -0.58, y: 0.08, s: 0.8, r: -13, z: 3 }],
-];
-/** Floating, drifting items that follow the pointer and the scroll. Plain requestAnimationFrame, no library. Stays still when the visitor prefers reduced motion. */
-function OrbitStage({ items, Pic, images, calm, ring, onPick }: { items: Item[]; Pic: (p: { slot: string; label: string }) => React.ReactNode; images: Record<string, string>; calm: boolean; ring: string; onPick: (id: string) => void }) {
-  const n = items.length; const [front, setFront] = useState(0); const root = useRef<HTMLDivElement>(null); const objs = useRef<(HTMLButtonElement | null)[]>([]);
-  const cur = useRef(items.map(() => ({ x: 0, y: 0, s: 0.5, r: 0 }))); const frontRef = useRef(0); frontRef.current = front;
-  const rid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  useEffect(() => { if (calm || n < 2) return; const t = setInterval(() => setFront((f) => (f + 1) % n), 3800); return () => clearInterval(t); }, [calm, n]);
-  useEffect(() => {
-    const el = root.current; if (!el) return; let raf = 0; let mx = 0, my = 0, tx = 0, ty = 0; const t0 = performance.now(); const slots = SLOTS[Math.min(n, 5) - 1];
-    const move = (e: PointerEvent) => { const r = el.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width - 0.5; ty = (e.clientY - r.top) / r.height - 0.5; };
-    if (!calm) el.addEventListener("pointermove", move);
-    const frame = (now: number) => {
-      const W = el.clientWidth, H = el.clientHeight; const t = (now - t0) / 1000; mx += (tx - mx) * 0.06; my += (ty - my) * 0.06;
-      const top = el.getBoundingClientRect().top; const sc = Math.max(-1, Math.min(1, -top / Math.max(window.innerHeight, 1)));
-      items.forEach((_, i) => {
-        const b = objs.current[i]; if (!b) return; const k = (i - frontRef.current + n) % n; const tg = slots[k] ?? { x: 0, y: 0, s: 0.4, r: 0, z: 0 }; const c = cur.current[i];
-        c.x += (tg.x - c.x) * 0.07; c.y += (tg.y - c.y) * 0.07; c.s += (tg.s - c.s) * 0.07; c.r += (tg.r - c.r) * 0.07;
-        const depth = 0.4 + tg.s * 0.6; const ph = i * 1.7;
-        const x = c.x * W * (W < 700 ? 0.46 : 0.5) + mx * 46 * depth; const y = c.y * H + (calm ? 0 : Math.sin(t * 0.9 + ph) * 12) + sc * 140 * depth + my * 26 * depth;
-        const rz = c.r + (calm ? 0 : Math.sin(t * 0.7 + ph) * 5); const ry = calm ? 0 : Math.sin(t * 0.6 + ph) * 16 + mx * 22;
-        b.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotateZ(${rz.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${c.s.toFixed(3)})`; b.style.zIndex = String(tg.z);
-      });
-      if (!calm) raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame); if (calm) requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); el.removeEventListener("pointermove", move); };
-  }, [items, n, calm]);
-  return (<div className="stage" ref={root}>
-    <div className="blob" aria-hidden="true" />
-    <svg className="ring" viewBox="0 0 800 800" aria-hidden="true"><defs><path id={`a${rid}`} d="M 60 400 A 340 340 0 1 1 740 400 A 340 340 0 1 1 60 400" /></defs><text><textPath href={`#a${rid}`} startOffset="0">{(ring + "  ·  ").repeat(8)}</textPath></text></svg>
-    {items.map((i, k) => <button key={i.id} type="button" ref={(e) => { objs.current[k] = e; }} className={`obj ${images[`item-${i.id}`] ? "" : "ph"}`} aria-label={`${i.title}, view details`} onClick={() => onPick(i.id)}><Pic slot={`item-${i.id}`} label={i.title} /><span className="lab">{i.title}</span></button>)}
-  </div>);
 }
 function OrderLookup() {
   const [no, setNo] = useState(""); const [contact, setContact] = useState(""); const [st, setSt] = useState<{ s: "idle" | "busy" | "found" | "none" | "busy2" | "err"; status?: string; note?: string }>({ s: "idle" });
@@ -184,7 +147,9 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
   const [prefill, setPrefill] = useState(""); const [paid, setPaid] = useState(""); const [diet, setDiet] = useState(""); const [placed, setPlaced] = useState(""); const [slide, setSlide] = useState(0); const [menu, setMenu] = useState(false); const [how, setHow] = useState(""); const [shared, setShared] = useState("");
   const pages = c.modules.filter((m) => m !== "search") as ModuleId[];
   const nav: [Page, string][] = [["home", "Home"], ...pages.map((m) => [m, m === "catalogue" ? cat?.itemsLabel ?? modules[m].label : modules[m].label] as [Page, string])];
-  const cur: Page = page === "home" || pages.includes(page as ModuleId) ? page : "home";
+  const extras: [Page, string][] = [...(c.about ? [["about", "About us"] as [Page, string]] : []), ...(c.faqs.length ? [["faqs", "FAQs"] as [Page, string]] : []), ...(c.legal.privacy ? [["privacy", "Privacy policy"] as [Page, string]] : []), ...(c.legal.refund ? [["refund", "Refund policy"] as [Page, string]] : [])];
+  const cur: Page = page === "home" || pages.includes(page as ModuleId) || extras.some(([k]) => k === page) ? page : "home";
+  const dd = c.design.header === "dropdown"; const fh = summit || orbit || dd; const [act, setAct] = useState(0); const h3 = useRef<StageHandle | null>(null);
   const go = (p: Page) => { setPage(p); setDetail(""); try { document.querySelector(".sx")?.scrollIntoView({ block: "start" }); } catch {} };
   const vars = { "--s-bg": t.bg, "--s-fg": t.fg, "--s-mut": t.mut, "--s-card": t.card, "--s-line": t.line, "--s-r": t.r, "--s-head": t.head, "--s-body": t.body, "--s-hw": t.hw, "--s-ls": t.ls, "--s-gap": t.gap, "--s-sec": t.sec, "--s-pad": t.pad, "--s-p": c.brandColor, "--s-dim": String((c.design.heroDim ?? 72) / 100), "--s-onp": onColor(c.brandColor) } as React.CSSProperties;
   const item = c.items.find((i) => i.id === detail);
@@ -272,6 +237,12 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
       };
       return (<>{summit || (orbit && c.items.length > 0) ? null : hero}{d.order.map((k) => <div key={k}>{sec[k] || null}</div>)}</>);
     }
+    if (cur === "about" || cur === "privacy" || cur === "refund" || cur === "faqs") {
+      const ttl = extras.find(([k]) => k === cur)?.[1] ?? "";
+      return <><h2 style={{ fontSize: 30 }}>{ttl}</h2>{cur === "about" && <><p style={{ marginTop: 12, maxWidth: "46em", whiteSpace: "pre-line" }}>{c.about}</p>{c.stats.length > 0 && <div className="sx-stats" style={{ marginTop: 18 }}>{c.stats.map((x) => <div key={x.id}><b>{x.value}</b><span>{x.label}</span></div>)}</div>}</>}
+        {cur === "faqs" && <div className="sx-faqs list" style={{ marginTop: 14 }}>{c.faqs.map((f) => <details key={f.id}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>}
+        {(cur === "privacy" || cur === "refund") && <p style={{ marginTop: 12, maxWidth: "46em", whiteSpace: "pre-line" }}>{cur === "privacy" ? c.legal.privacy : c.legal.refund}</p>}</>;
+    }
     const heading = (m: ModuleId, sub?: string) => <><h2 style={{ fontSize: 30 }}>{label(m)}</h2><p className="sx-sub" style={{ marginTop: 6 }}>{sub ?? modules[m].blurb}</p></>;
     const cm = cur as ModuleId;
     if (cm === "catalogue" || cm === "courses" || cm === "events") {
@@ -326,23 +297,39 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
     <div className={`sx ${pub ? "sx-public" : ""} ${t.dark ? "sx-dark" : ""} ${!t.plain && c.theme === "aurora" ? "sx-aurora" : ""} ${!t.plain && c.theme === "midnight" ? "sx-midnight" : ""} ${c.design.look ? `sx-look-${c.design.look}` : ""} ${summit ? "sx-summit" : ""} ${orbit ? "sx-orbit" : ""} ${live ? `sx-m-${motion}` : ""}`} style={vars} ref={rootRef}>
       <style>{siteCss}</style>
       {!pub && <div className="sx-note">Preview of your application. Forms are not active here. Items marked Sample need your own details.</div>}
-      {summit ? <div className="sx-sm-top"><header className={`sx-sm-head ${cur === "home" ? "over" : ""}`}><button className="sx-brand" onClick={() => go("home")} aria-label={c.brand.showName ? undefined : c.businessName}><Mark c={c} head={t.head} />{(c.brand.showName || c.brand.logoMode === "none") && <span className="nm">{c.businessName}</span>}</button>
-        <nav className="sx-sm-nav" aria-label="Site">{nav.map(([k, l]) => <button key={k} aria-current={cur === k ? "page" : undefined} onClick={() => go(k)}>{l}</button>)}<button className="sx-sm-cta" onClick={() => go(c.modules.find((m) => ["enquiries", "bookings", "appointments", "orders"].includes(m)) ?? pages[0] ?? "home")}>{c.cta}</button></nav>
-        {ordering && <button className="sx-cartbtn" style={{ marginLeft: 8, color: "inherit" }} onClick={() => go("orders")} aria-label={`Basket, ${cartCount} items`}>Basket {cartCount}</button>}
-        <button className="sx-sm-burger" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? "×" : "☰"}</button>
-        {menu && <div className="sx-sm-menu">{nav.map(([k, l]) => <button key={k} onClick={() => { go(k); setMenu(false); }}>{l}</button>)}<button className="sx-sm-cta" style={{ margin: "12px 0 0" }} onClick={() => { go(c.modules.find((m) => ["enquiries", "bookings", "appointments", "orders"].includes(m)) ?? pages[0] ?? "home"); setMenu(false); }}>{c.cta}</button></div>}</header>{cur === "home" && <section className="sx-sm-hero" aria-label="Welcome">
-        <div className="slides" aria-hidden={slides.length > 1 ? undefined : true}>{slides.map((k, n) => <div key={k} className={`slide ${n === slide % slides.length ? "on" : ""}`}><Pic slot={k} label={c.businessName} /></div>)}</div>
-        <div className="txt"><h1>{c.tagline}</h1><p className="lead">{c.about}</p><div className="sx-row"><button className="sx-btn" onClick={() => go(c.modules.find((m) => ["enquiries", "bookings", "appointments", "orders"].includes(m)) ?? pages[0] ?? "home")}>{c.cta}</button>{pages.includes("catalogue") && <button className="sx-btn ghost" style={{ borderColor: "rgba(255,255,255,.6)" }} onClick={() => go("catalogue")}>{label("catalogue")}</button>}</div></div>
-        {slides.length > 1 && <div className="sx-sm-dots">{slides.map((k, n) => <button key={k} aria-label={`Show picture ${n + 1}`} aria-current={n === slide % slides.length} onClick={() => setSlide(n)} />)}</div>}</section>}</div> : (<>
+      {fh ? (() => {
+        const cta = () => go(c.modules.find((m) => ["enquiries", "bookings", "appointments", "orders"].includes(m)) ?? pages[0] ?? "home");
+        const over = cur === "home" && (summit || (orbit && c.items.length > 0)); const side = c.design.menuSide;
+        const burger = <button className="fh-burger" aria-label="Menu" aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu(!menu)}><span aria-hidden="true">{menu ? "×" : "☰"}</span><span className="fh-bl">Menu</span></button>;
+        const basket = ordering ? <button className="fh-basket" onClick={() => go("orders")} aria-label={`Basket, ${cartCount} items`}>Basket {cartCount}</button> : <span />;
+        const brand = <button className="sx-brand" onClick={() => go("home")} aria-label={c.brand.showName ? undefined : c.businessName}><Mark c={c} head={t.head} />{(c.brand.showName || c.brand.logoMode === "none") && <span className="nm">{c.businessName}</span>}</button>;
+        return <header className={`sx-fh ${dd ? "dd" : "inline"} ${over ? "over" : ""} side-${side}`} onKeyDown={(e) => { if (e.key === "Escape") setMenu(false); }}>
+          {dd ? <>{side === "left" ? burger : basket}<div className="fh-logo">{brand}</div>{side === "left" ? basket : burger}</> : <>{brand}<nav className="fh-nav" aria-label="Site">{nav.map(([k, l]) => <button key={k} aria-current={cur === k ? "page" : undefined} onClick={() => go(k)}>{l}</button>)}<button className="sx-sm-cta" onClick={cta}>{c.cta}</button></nav>{ordering && basket}{burger}</>}
+          {menu && <div className={`fh-menu ${dd ? `at-${side}` : "at-right"}`} role="menu">{nav.map(([k, l]) => <button key={k} role="menuitem" aria-current={cur === k ? "page" : undefined} className={dd ? "" : "only-sm"} onClick={() => { go(k); setMenu(false); }}>{l}</button>)}
+            {extras.length > 0 && <hr />}{extras.map(([k, l]) => <button key={k} role="menuitem" className="sub" aria-current={cur === k ? "page" : undefined} onClick={() => { go(k); setMenu(false); }}>{l}</button>)}
+            <button className="sx-sm-cta wide" onClick={() => { cta(); setMenu(false); }}>{c.cta}</button></div>}</header>;
+      })() : (<>
             <div className={`sx-bar ${c.design.header}`}><button className="sx-brand" onClick={() => go("home")} aria-label={c.brand.showName ? undefined : c.businessName}><Mark c={c} head={t.head} />{(c.brand.showName || c.brand.logoMode === "none") && <span className="nm">{c.businessName}</span>}</button>
         {ordering && <button className="sx-cartbtn" onClick={() => go("orders")} aria-label={`Basket, ${cartCount} items`}>Basket {cartCount}</button>}</div>
       <nav className={`sx-nav ${c.design.header === "centered" ? "center" : ""}`} aria-label="Site">{nav.map(([k, l]) => <button key={k} aria-current={cur === k ? "page" : undefined} onClick={() => go(k)}>{l}</button>)}</nav>
 </>)}
-      {orbit && cur === "home" && c.items.length > 0 && <section className="sx-orb" aria-label="Featured"><span className="eyebrow">{c.businessName}</span>
-        <OrbitStage items={c.items.slice(0, 5)} Pic={Pic} images={c.images} calm={calm} ring={c.tagline.toUpperCase()} onPick={(id) => setDetail(id)} />
-        <div className="cap"><h1>{c.tagline}</h1><p>{c.about}</p><div className="sx-row"><button className="sx-btn" onClick={() => go(c.modules.find((m) => ["enquiries", "bookings", "appointments", "orders"].includes(m)) ?? pages[0] ?? "home")}>{c.cta}</button>{pages.includes("catalogue") && <button className="sx-btn ghost" onClick={() => go("catalogue")}>{label("catalogue")}</button>}</div></div></section>}
+      {summit && cur === "home" && <section className="sx-sm-hero" aria-label="Welcome">
+        <div className="slides" aria-hidden={slides.length > 1 ? undefined : true}>{slides.map((k, n) => <div key={k} className={`slide ${n === slide % slides.length ? "on" : ""}`}><Pic slot={k} label={c.businessName} /></div>)}</div>
+        <div className="txt"><h1>{c.tagline}</h1><div className="sx-row"><button className="sx-btn" onClick={() => go(c.modules.find((m) => ["enquiries", "bookings", "appointments", "orders"].includes(m)) ?? pages[0] ?? "home")}>{c.cta}</button>{pages.includes("catalogue") && <button className="sx-btn ghost" style={{ borderColor: "rgba(255,255,255,.6)" }} onClick={() => go("catalogue")}>{label("catalogue")}</button>}</div></div>
+        {slides.length > 1 && <div className="sx-sm-dots">{slides.map((k, n) => <button key={k} aria-label={`Show picture ${n + 1}`} aria-current={n === slide % slides.length} onClick={() => setSlide(n)} />)}</div>}</section>}
+      {orbit && cur === "home" && c.items.length > 0 && (() => { const si = stageItems(c); const a = si[Math.min(act, si.length - 1)]; const len = Math.max(c.tagline.length, 8); const fs = Math.min(140, Math.round(1700 / len)); const it = c.items.find((x) => x.id === a?.id);
+        return <section className={`sx-orb sc-${c.design.scene}`} aria-label="Featured products">
+          {c.images.scene && <div className="scenepic" style={{ backgroundImage: `url("${c.images.scene}")` }} aria-hidden="true" />}
+          <h1 className="arc" aria-label={c.tagline}><svg viewBox="0 0 1200 520" aria-hidden="true"><path id="orbarc" d="M 40 430 Q 600 -80 1160 430" fill="none" /><text fontSize={fs} textAnchor="middle"><textPath href="#orbarc" startOffset="50%">{c.tagline}</textPath></text></svg></h1>
+          <Stage3D items={si} label={c.businessName} onChange={setAct} onReady={(h) => { h3.current = h; }} onPick={(id) => setDetail(id)} fallback={<div className="s3d-fb"><Pic slot={`item-${a?.id}`} label={a?.title ?? ""} /></div>} />
+          <div className="orb-ui"><div className="orb-name"><b>{a?.title}</b>{it && it.price && <span>{fmtPrice(it.price, c.currency)}</span>}</div>
+            <div className="orb-ctl"><button className="sx-btn" onClick={() => a && setDetail(a.id)}>View details</button>
+              <button className="sx-btn ghost" onClick={() => go(c.modules.find((m) => ["enquiries", "bookings", "appointments", "orders"].includes(m)) ?? pages[0] ?? "home")}>{c.cta}</button></div>
+            {si.length > 1 && <div className="orb-nav"><button className="orb-arrow" aria-label="Previous product" onClick={() => h3.current?.set((h3.current?.get() ?? 0) - 1)}>‹</button>
+              <div className="sx-sm-dots orb-dots">{si.map((x, n) => <button key={x.id} aria-label={`Show ${x.title}`} aria-current={n === act} onClick={() => h3.current?.set(n)} />)}</div>
+              <button className="orb-arrow" aria-label="Next product" onClick={() => h3.current?.set((h3.current?.get() ?? 0) + 1)}>›</button></div>}</div></section>; })()}
       <div className="sx-wrap"><div key={cur} className="sx-rise">{body()}</div></div>
-      <footer className="sx-foot"><b style={{ color: t.fg }}>{c.businessName}</b>{c.store.shareLink && <button type="button" className="sx-chip" onClick={async () => { const u = c.seo.siteUrl.trim() || (typeof location !== "undefined" ? location.origin + location.pathname : ""); try { if (navigator.share) { await navigator.share({ title: c.businessName, url: u }); } else { await navigator.clipboard.writeText(u); setShared("Link copied"); setTimeout(() => setShared(""), 2500); } } catch {} }}>{shared || "Share this store"}</button>}{c.location && <span>{c.location}</span>}{c.hours && <span>{c.hours}</span>}{links.length > 0 && <span className="sx-soc">{links.map((l) => <a key={l.key} href={l.href} target={l.href.startsWith("https") ? "_blank" : undefined} rel="noopener noreferrer">{l.label}</a>)}</span>}{pub && credit && <span>Made with Oxygen</span>}</footer>
+      <footer className="sx-foot"><b style={{ color: t.fg }}>{c.businessName}</b>{c.store.shareLink && <button type="button" className="sx-chip" onClick={async () => { const u = c.seo.siteUrl.trim() || (typeof location !== "undefined" ? location.origin + location.pathname : ""); try { if (navigator.share) { await navigator.share({ title: c.businessName, url: u }); } else { await navigator.clipboard.writeText(u); setShared("Link copied"); setTimeout(() => setShared(""), 2500); } } catch {} }}>{shared || "Share this store"}</button>}{c.location && <span>{c.location}</span>}{c.hours && <span>{c.hours}</span>}{links.length > 0 && <span className="sx-soc">{links.map((l) => <a key={l.key} href={l.href} target={l.href.startsWith("https") ? "_blank" : undefined} rel="noopener noreferrer">{l.label}</a>)}</span>}{extras.length > 0 && <span className="sx-soc">{extras.map(([k, l]) => <button key={k} type="button" className="sx-chip" onClick={() => go(k)}>{l}</button>)}</span>}{pub && credit && <span>Made with Oxygen</span>}</footer>
       {flt && <a className="sx-float" href={flt.href} target={flt.href.startsWith("https") ? "_blank" : undefined} rel="noopener noreferrer" aria-label={flt.key === "whatsapp" ? "Chat on WhatsApp" : flt.key === "phone" ? "Call us" : "Email us"}>{flt.key === "whatsapp" ? "Chat" : flt.key === "phone" ? "Call" : "Email"}</a>}
       {item && <div className="sx-modal" onClick={() => setDetail("")}><div className="sx-sheet" role="dialog" aria-modal="true" aria-label={item.title} onClick={(e) => e.stopPropagation()}>
         <button className="sx-x" aria-label="Close" onClick={() => setDetail("")}>×</button><Pic slot={`item-${item.id}`} label={item.title} />

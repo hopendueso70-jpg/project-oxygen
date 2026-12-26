@@ -18,12 +18,14 @@
     "@fontsource-variable/playfair-display": "^5.2.0",
     "@fontsource-variable/space-grotesk": "^5.2.0",
     "react": "^19.0.0",
+    "three": "^0.188.0",
     "react-dom": "^19.0.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
+    "@types/three": "^0.188.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.0.0",
     "typescript": "^5.9.0",
