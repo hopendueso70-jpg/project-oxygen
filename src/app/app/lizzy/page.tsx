@@ -32,7 +32,7 @@ export default function Lizzy() {
     <div className="card mt-6 flex items-center gap-4 text-sm">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/tms-logo.jpg" alt="Teenex Multimedia Studio logo" width={88} height={88} className="rounded-xl" />
-      <div><b>Built by Teenex Multimedia Studio (TMS)</b><p className="mt-1 text-muted">TMS is a company created to solve complex issues. Oxygen is one of its products.</p>
+      <div><b>Built by Teenex Multimedia Studio (TMS)</b><p className="mt-1 text-muted">TMS is a multimedia brand focused on 3D animation, graphic design, video and audio editing, UI/UX design and web development. We offer affordable, state-of-the-art work. Oxygen is one of our products.</p>
         <a className="mt-2 inline-block text-accent underline" href="https://www.tiktok.com/@teenexmultimediastudio" target="_blank" rel="noopener noreferrer">Follow TMS on TikTok</a></div></div>
   </>);
 }
