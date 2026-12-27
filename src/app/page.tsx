@@ -24,7 +24,7 @@ export default function Landing() {
         <section className="mt-12"><h2 className="mb-4 text-xl font-semibold">How it works</h2>
           <ol className="grid gap-3 sm:grid-cols-4">{steps.map(([t, d], i) => <li key={t} className="card"><span className="font-mono text-xs text-cyan">0{i + 1}</span><b className="mt-1 block">{t}</b><span className="text-sm text-muted">{d}</span></li>)}</ol></section>
       </main>
-      <footer className="mt-14 border-t border-line pt-6 text-sm text-muted">Oxygen is free. You deploy your own website; Oxygen does not host it for you.</footer>
+      <footer className="mt-14 border-t border-line pt-6 text-sm text-muted">Oxygen is free. You deploy your own website; Oxygen does not host it for you.<span className="mt-2 flex flex-wrap gap-4"><Link href="/terms" className="underline">Terms of use</Link><Link href="/privacy" className="underline">Privacy policy</Link><Link href="/refunds" className="underline">Refund policy</Link></span></footer>
     </div>
   );
 }

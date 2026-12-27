@@ -62,3 +62,10 @@ export async function removeBackground(src: string, tolerance = 38): Promise<str
   for (let n = 0; n < 9; n++) { const o = document.createElement("canvas"); o.width = Math.max(2, Math.round(cw * scale)); o.height = Math.max(2, Math.round(ch * scale)); const og = o.getContext("2d")!; og.imageSmoothingQuality = "high"; og.drawImage(c, x0, y0, cw, ch, 0, 0, o.width, o.height); const url = o.toDataURL("image/png"); if (url.length <= MAX_CHARS) return url; scale *= 0.84; }
   throw new Error("The result is still too large. Try a smaller photo.");
 }
+
+/** True when the picture already has see-through areas (so it does not need its background removed). */
+export async function hasTransparency(src: string): Promise<boolean> {
+  const img = await load(src); const k = Math.min(1, 96 / Math.max(img.width, img.height)); const w = Math.max(2, Math.round(img.width * k)), h = Math.max(2, Math.round(img.height * k));
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { willReadFrequently: true })!; g.drawImage(img, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data;
+  let clear = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 200) clear++; return clear / (w * h) >= 0.02;
+}

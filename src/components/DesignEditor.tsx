@@ -10,7 +10,7 @@ import { siteLayoutLabels, siteLayouts, currencies, fontPairs, lookLabels, looks
 import { analyticsSnippet, contactLinks, paypalId, paystackKey, trackingUrl } from "@/lib/engine/links";
 import { Stage3D } from "./Stage3D";
 import { stageItems } from "@/lib/engine/three/items";
-import { removeBackground } from "@/lib/cutout";
+import { hasTransparency, removeBackground } from "@/lib/cutout";
 import { starterPrivacy, starterRefund } from "@/lib/engine/legal";
 import { menuSides, modelKinds, modelLabels, sceneIds, sceneLabels } from "@/lib/engine/design";
 import { renderIconPng } from "@/lib/logo";
@@ -252,13 +252,16 @@ export function TrackingPanel({ c, set }: P) {
 
 
 export function Model3DPanel({ c, set, setImage }: P) {
-  const isPro = useAccount().plan.pro; const d = c.design; const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(""); const [tol, setTol] = useState(38); const [undo, setUndo] = useState<Record<string, string>>({});
+  const isPro = useAccount().plan.pro; const d = c.design; const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(""); const [tol, setTol] = useState(38); const [undo, setUndo] = useState<Record<string, string>>({}); const [clear, setClear] = useState<Record<string, boolean>>({});
   const orbit = d.layout === "orbit"; const list = c.items.slice(0, 5);
   const upItem = (id: string, p: Partial<AppConfig["items"][number]>) => set({ items: c.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
+  const sig = list.map((i) => `${i.id}:${(c.images[`item-${i.id}`] ?? "").length}`).join("|");
+  useEffect(() => { let dead = false; list.forEach((i) => { const src = c.images[`item-${i.id}`]; if (!src) { setClear((m) => ({ ...m, [i.id]: false })); return; } hasTransparency(src).then((v) => { if (!dead) setClear((m) => ({ ...m, [i.id]: v })); }).catch(() => {}); }); return () => { dead = true; }; }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
   async function cut(id: string) {
-    const src = c.images[`item-${id}`]; if (!src) { setMsg("Add a picture for this item first (in Pictures below)."); return; }
+    const src = c.images[`item-${id}`]; if (!src) { setMsg("Add a picture for this item first."); return; }
+    if (clear[id]) { setMsg("This picture already has no background, so nothing was removed."); return; }
     setBusy(id); setMsg("");
-    try { const out = await removeBackground(src, tol); setUndo((u) => ({ ...u, [id]: src })); setImage(`item-${id}`, out); upItem(id, { model: "cutout" }); setMsg("Background removed. The product is now a 3D object."); } catch (e) { setMsg((e as Error).message); }
+    try { const out = await removeBackground(src, tol); setUndo((u) => ({ ...u, [id]: src })); setImage(`item-${id}`, out); upItem(id, { model: "cutout" }); setMsg("Background removed. If a part of the product disappeared, press Undo and lower the strength."); } catch (e) { setMsg((e as Error).message); }
     setBusy("");
   }
   return (<>
@@ -269,16 +272,18 @@ export function Model3DPanel({ c, set, setImage }: P) {
     <Chips label="Background scene" value={d.scene} options={sceneIds} labels={sceneLabels} isPro={isPro} onPick={(scene) => set({ design: { ...d, scene } })} />
     <Upload label="Use my own background picture" has={!!c.images.scene} onFile={async (f) => { setImage("scene", await uploadImage(f)); }} onClear={() => setImage("scene", null)} />
     <Chips label="Menu button side" value={d.menuSide} options={menuSides} labels={{ left: "Left", right: "Right" }} onPick={(menuSide) => set({ design: { ...d, menuSide } })} />
-    <Range label="Background removal strength" value={tol} min={10} max={90} step={4} onChange={setTol} />
-    {list.map((i) => { const kind = i.model; return <div key={i.id} className="space-y-2 rounded-xl border border-line p-3"><b>{i.title || "Item"}</b>
-      <Chips label="Make it" value={kind} options={modelKinds} labels={modelLabels} isPro={isPro} onPick={(model) => upItem(i.id, { model })} />
+    <Range label="Background removal strength (higher removes more)" value={tol} min={10} max={90} step={4} onChange={setTol} />
+    {list.map((i) => { const slot = `item-${i.id}`; const has = !!c.images[slot]; return <div key={i.id} className="space-y-2 rounded-xl border border-line p-3"><b>{i.title || "Item"}</b>
+      <Upload label={has ? "Change picture" : "Add picture"} has={has} onFile={async (f) => { const u = await uploadImage(f); setImage(slot, u); if (i.model === "auto") upItem(i.id, { model: "cutout" }); setUndo((x) => { const n = { ...x }; delete n[i.id]; return n; }); }} onClear={() => setImage(slot, null)} />
+      {has && <p className="text-xs text-muted">{clear[i.id] ? "This picture already has no background. It is used as it is." : "This picture has a background. You can keep it, or remove it below."}</p>}
+      <Chips label="Make it" value={i.model} options={modelKinds} labels={modelLabels} isPro={isPro} onPick={(model) => upItem(i.id, { model })} />
       <div className="flex flex-wrap items-center gap-3 text-sm"><label className="flex items-center gap-2">Colour<input type="color" aria-label="Colour" value={i.modelColor || "#c81e2d"} onChange={(e) => upItem(i.id, { modelColor: e.target.value })} /></label>
         <label className="flex items-center gap-2">Lid / trim<input type="color" aria-label="Trim colour" value={i.modelAccent || "#c9a227"} onChange={(e) => upItem(i.id, { modelAccent: e.target.value })} /></label>
         {(i.modelColor || i.modelAccent) && <button type="button" className="chip" onClick={() => upItem(i.id, { modelColor: "", modelAccent: "" })}>Reset colours</button>}</div>
-      <div className="flex flex-wrap gap-2"><button type="button" className="btn-2" disabled={!isPro || busy === i.id} onClick={() => cut(i.id)}>{busy === i.id ? "Working…" : "Remove picture background and make 3D"}</button>
-        {undo[i.id] && <button type="button" className="chip" onClick={() => { setImage(`item-${i.id}`, undo[i.id]); setUndo((u) => { const n = { ...u }; delete n[i.id]; return n; }); }}>Undo</button>}</div></div>; })}
+      {has && <div className="flex flex-wrap gap-2"><button type="button" className="btn-2" disabled={!isPro || busy === i.id || clear[i.id]} onClick={() => cut(i.id)}>{busy === i.id ? "Working…" : "Remove background (optional)"}</button>
+        {undo[i.id] && <button type="button" className="chip" onClick={() => { setImage(slot, undo[i.id]); setUndo((u) => { const n = { ...u }; delete n[i.id]; return n; }); }}>Undo</button>}</div>}</div>; })}
     {msg && <p role="status" className="text-sm text-muted">{msg}</p>}
-    <p className="text-xs text-muted">Jars, bottles, boxes and sneakers are built in. For anything else, upload a clear product photo on a plain background and press the button: the background is removed and the shape is turned into a thick 3D object. This works best for flat-faced products.</p>
+    <p className="text-xs text-muted">Jars, bottles, boxes and sneakers are built in. Any picture can be made 3D just by choosing “My picture, made 3D”. Pictures that already have no background are used as they are. Only remove the background when your photo has one. It works best for flat-faced products.</p>
   </>);
 }
 

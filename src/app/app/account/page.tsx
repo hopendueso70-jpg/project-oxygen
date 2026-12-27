@@ -16,6 +16,7 @@ export default function Settings() {
   }
   return (<>
     <Head title="Settings" />
+    <div className="card mb-3 text-sm"><b>Oxygen Pro</b><p className="mt-1 text-muted">See what Pro adds and your current plan. <a href="/app/pro/" className="underline">Open the Pro page</a></p></div>
     <div className="card mb-3"><b>Account</b><div className="mt-3"><AccountPanel /></div></div>
     <div className="card text-sm"><b>Your data</b><p className="mt-1 text-muted">Oxygen is free to use without an account. Your applications are saved only in this browser on this device. Download the source code of each application to keep it safe, and to move it to another device.</p></div>
     <div className="card mt-3"><b>AI assistant (your own key)</b><div className="mt-3"><AiConnect /></div></div>
