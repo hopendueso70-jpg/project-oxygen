@@ -3,7 +3,7 @@ import { LegalShell } from "@/components/LegalShell";
 export const metadata: Metadata = { title: "Refund policy | Oxygen" };
 export default function Refunds() {
   return (<LegalShell title="Refund policy" updated="27 December 2026">
-    <p>Oxygen is free to use. This applies only to Pro, which is a paid subscription.</p>
+    <p>Oxygen is free to use. This applies only to Pro, which is a paid subscription. It does not cover orders customers place on a website made with Oxygen. Those are handled by the business that owns that website.</p>
     <h2>Cancel any time</h2>
     <p>You can cancel Pro at any time. You keep Pro until the end of the period you already paid for. After that your account returns to free.</p>
     <h2>Refunds</h2>

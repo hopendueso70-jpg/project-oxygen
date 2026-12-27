@@ -288,13 +288,24 @@ export function Model3DPanel({ c, set, setImage }: P) {
 }
 
 export function LegalPanel({ c, set }: P) {
-  const isPro = useAccount().plan.pro; const lg = c.legal;
+  const lg = c.legal; const [err, setErr] = useState("");
+  async function pickPdf(k: "terms" | "privacy" | "refund", f: File | undefined) {
+    setErr(""); if (!f) return;
+    if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) { setErr("Choose a PDF file."); return; }
+    if (f.size > 1_300_000) { setErr("That PDF is larger than 1.3 MB. Compress it or remove pictures from it, then try again."); return; }
+    const url: string = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error("read")); r.readAsDataURL(f); }).catch(() => "");
+    if (!/^data:application\/pdf;base64,/.test(url)) { setErr("That file could not be read as a PDF."); return; }
+    set({ legal: { ...lg, [`${k}Pdf`]: url } });
+  }
+  const docs = [["terms", "Terms", null], ["privacy", "Privacy policy", () => starterPrivacy(c.businessName, c.contactEmail)], ["refund", "Refund policy", () => starterRefund(c.businessName)]] as const;
   return (<>
-    {!isPro && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">Privacy and Refund pages are part of <b>Pro</b>.</p>}
-    <p className="rounded-xl border border-line p-3 text-sm text-muted">The starter text below is a general template, not legal advice. Read it, change it to match how you really work, and have a professional check it if your business needs that.</p>
-    {([["privacy", "Privacy policy", () => starterPrivacy(c.businessName, c.contactEmail)], ["refund", "Refund policy", () => starterRefund(c.businessName)]] as const).map(([k, title, mk]) => <div key={k} className="space-y-2"><span className="block text-sm text-muted">{title}</span>
-      <textarea className="input min-h-32" disabled={!isPro} maxLength={5000} value={lg[k]} onChange={(e) => set({ legal: { ...lg, [k]: e.target.value } })} placeholder="Empty means the page is not shown." />
-      <button type="button" className="chip" disabled={!isPro} onClick={() => set({ legal: { ...lg, [k]: mk() } })}>Write starter text</button></div>)}
-    <p className="text-xs text-muted">About, FAQs, Privacy and Refund pages appear in the menu and the footer. About uses your story text, and FAQs uses your Questions and answers.</p>
+    <p className="rounded-xl border border-line p-3 text-sm text-muted">Add your own Terms, Privacy and Refund policy by uploading a PDF, typing the text, or both. They are free for everyone. Each one you add appears in the menu and footer of your site. The business is responsible for what these say.</p>
+    {docs.map(([k, title, mk]) => { const pdf = lg[`${k}Pdf` as "termsPdf"]; return <div key={k} className="space-y-2"><span className="block text-sm font-medium">{title}</span>
+      <div className="flex flex-wrap items-center gap-2"><label className="chip cursor-pointer">{pdf ? "Replace PDF" : "Upload PDF"}<input type="file" accept="application/pdf" className="sr-only" onChange={(e) => { void pickPdf(k, e.target.files?.[0]); e.target.value = ""; }} /></label>
+        {pdf && <><span className="text-xs text-muted">PDF added ({Math.round(pdf.length * 0.75 / 1024)} KB)</span><button type="button" className="chip" onClick={() => set({ legal: { ...lg, [`${k}Pdf`]: "" } })}>Remove PDF</button></>}</div>
+      <textarea className="input min-h-28" maxLength={5000} value={lg[k]} onChange={(e) => set({ legal: { ...lg, [k]: e.target.value } })} placeholder="Or type it here. Empty with no PDF means the page is not shown." />
+      {mk && <button type="button" className="chip" onClick={() => set({ legal: { ...lg, [k]: mk() } })}>Write starter text</button>}</div>; })}
+    {err && <p className="text-sm text-red-500" role="alert">{err}</p>}
+    <p className="text-xs text-muted">PDFs up to 1.3 MB. Starter text is a general template, not legal advice. About and FAQs also appear in the menu: About uses your story text, and FAQs uses your Questions and answers.</p>
   </>);
 }

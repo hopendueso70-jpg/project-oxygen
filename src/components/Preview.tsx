@@ -15,7 +15,7 @@ import { siteCss } from "./siteCss";
 
 type Kind = "enquiry" | "booking" | "appointment" | "order";
 export type Submit = (kind: Kind, p: { name: string; contact: string; message: string }) => Promise<void>;
-type Page = "home" | ModuleId | "about" | "faqs" | "privacy" | "refund";
+type Page = "home" | ModuleId | "about" | "faqs" | "terms" | "privacy" | "refund";
 
 const num = (p: string) => { const v = parseFloat(p.replace(/,/g, "").replace(/[^0-9.]/g, "")); return Number.isFinite(v) && p.trim() ? v : null; };
 
@@ -35,6 +35,17 @@ function Count({ v, on }: { v: string; on: boolean }) {
   return <b ref={ref}>{shown ?? v}</b>;
 }
 
+/** Shows a business's own policy: typed text and/or an uploaded PDF. The PDF opens in a new tab and can be saved. */
+function LegalDoc({ text, pdf, name }: { text: string; pdf: string; name: string }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!pdf) { setUrl(""); return; }
+    try { const bin = atob(pdf.split(",")[1] ?? ""); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); const u = URL.createObjectURL(new Blob([a], { type: "application/pdf" })); setUrl(u); return () => URL.revokeObjectURL(u); } catch { setUrl(""); }
+  }, [pdf]);
+  return <>{text && <p style={{ marginTop: 12, maxWidth: "46em", whiteSpace: "pre-line" }}>{text}</p>}
+    {url && <div style={{ marginTop: 14 }}><div className="sx-row"><a className="sx-btn sm" href={url} target="_blank" rel="noopener noreferrer">Open the PDF</a><a className="sx-btn sm ghost" href={url} download={`${name}.pdf`}>Download</a></div>
+      <object data={url} type="application/pdf" aria-label={name} style={{ width: "100%", height: 560, marginTop: 14, border: "1px solid var(--s-line)", borderRadius: "var(--s-r)" }}><p className="sx-msg">Your browser cannot show the PDF here. Use the buttons above.</p></object></div>}</>;
+}
 function PicBox({ slot, label, c, motif, dark }: { slot: string; label: string; c: AppConfig; motif: string; dark: boolean }) {
   const src = c.images[slot];
   return <div className="sx-pic">{src ? <img src={src} alt={label} loading="lazy" /> : <Art seed={`${c.businessName}${slot}`} color={c.brandColor} motif={motif} dark={dark} />}</div>;
@@ -117,7 +128,7 @@ function FormBox({ c, kind, fields = [], intro, button, prefill, lines, note = "
   );
 }
 
-export function Preview({ config: c, mode = "preview", onSubmit, credit = true }: { config: AppConfig; mode?: "preview" | "public"; onSubmit?: Submit; credit?: boolean }) {
+export function Preview({ config: c, mode = "preview", onSubmit }: { config: AppConfig; mode?: "preview" | "public"; onSubmit?: Submit }) {
   const t = resolveTheme(c); const cat = categories[c.category];
   const pub = mode === "public";
   const rootRef = useRef<HTMLDivElement>(null); const motion = c.design.motion;
@@ -147,7 +158,7 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
   const [prefill, setPrefill] = useState(""); const [paid, setPaid] = useState(""); const [diet, setDiet] = useState(""); const [placed, setPlaced] = useState(""); const [slide, setSlide] = useState(0); const [menu, setMenu] = useState(false); const [how, setHow] = useState(""); const [shared, setShared] = useState("");
   const pages = c.modules.filter((m) => m !== "search") as ModuleId[];
   const nav: [Page, string][] = [["home", "Home"], ...pages.map((m) => [m, m === "catalogue" ? cat?.itemsLabel ?? modules[m].label : modules[m].label] as [Page, string])];
-  const extras: [Page, string][] = [...(c.about ? [["about", "About us"] as [Page, string]] : []), ...(c.faqs.length ? [["faqs", "FAQs"] as [Page, string]] : []), ...(c.legal.privacy ? [["privacy", "Privacy policy"] as [Page, string]] : []), ...(c.legal.refund ? [["refund", "Refund policy"] as [Page, string]] : [])];
+  const extras: [Page, string][] = [...(c.about ? [["about", "About us"] as [Page, string]] : []), ...(c.faqs.length ? [["faqs", "FAQs"] as [Page, string]] : []), ...(c.legal.terms || c.legal.termsPdf ? [["terms", "Terms"] as [Page, string]] : []), ...(c.legal.privacy || c.legal.privacyPdf ? [["privacy", "Privacy policy"] as [Page, string]] : []), ...(c.legal.refund || c.legal.refundPdf ? [["refund", "Refund policy"] as [Page, string]] : [])];
   const cur: Page = page === "home" || pages.includes(page as ModuleId) || extras.some(([k]) => k === page) ? page : "home";
   const dd = c.design.header === "dropdown"; const fh = summit || orbit || dd; const [act, setAct] = useState(0); const h3 = useRef<StageHandle | null>(null);
   const go = (p: Page) => { setPage(p); setDetail(""); try { document.querySelector(".sx")?.scrollIntoView({ block: "start" }); } catch {} };
@@ -237,11 +248,11 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
       };
       return (<>{summit || (orbit && c.items.length > 0) ? null : hero}{d.order.map((k) => <div key={k}>{sec[k] || null}</div>)}</>);
     }
-    if (cur === "about" || cur === "privacy" || cur === "refund" || cur === "faqs") {
+    if (cur === "about" || cur === "terms" || cur === "privacy" || cur === "refund" || cur === "faqs") {
       const ttl = extras.find(([k]) => k === cur)?.[1] ?? "";
       return <><h2 style={{ fontSize: 30 }}>{ttl}</h2>{cur === "about" && <><p style={{ marginTop: 12, maxWidth: "46em", whiteSpace: "pre-line" }}>{c.about}</p>{c.stats.length > 0 && <div className="sx-stats" style={{ marginTop: 18 }}>{c.stats.map((x) => <div key={x.id}><b>{x.value}</b><span>{x.label}</span></div>)}</div>}</>}
         {cur === "faqs" && <div className="sx-faqs list" style={{ marginTop: 14 }}>{c.faqs.map((f) => <details key={f.id}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>}
-        {(cur === "privacy" || cur === "refund") && <p style={{ marginTop: 12, maxWidth: "46em", whiteSpace: "pre-line" }}>{cur === "privacy" ? c.legal.privacy : c.legal.refund}</p>}</>;
+        {(cur === "terms" || cur === "privacy" || cur === "refund") && <LegalDoc text={c.legal[cur]} pdf={c.legal[`${cur}Pdf` as "termsPdf"]} name={ttl} />}</>;
     }
     const heading = (m: ModuleId, sub?: string) => <><h2 style={{ fontSize: 30 }}>{label(m)}</h2><p className="sx-sub" style={{ marginTop: 6 }}>{sub ?? modules[m].blurb}</p></>;
     const cm = cur as ModuleId;
@@ -329,7 +340,7 @@ export function Preview({ config: c, mode = "preview", onSubmit, credit = true }
               <div className="sx-sm-dots orb-dots">{si.map((x, n) => <button key={x.id} aria-label={`Show ${x.title}`} aria-current={n === act} onClick={() => h3.current?.set(n)} />)}</div>
               <button className="orb-arrow" aria-label="Next product" onClick={() => h3.current?.set((h3.current?.get() ?? 0) + 1)}>›</button></div>}</div></section>; })()}
       <div className="sx-wrap"><div key={cur} className="sx-rise">{body()}</div></div>
-      <footer className="sx-foot"><b style={{ color: t.fg }}>{c.businessName}</b>{c.store.shareLink && <button type="button" className="sx-chip" onClick={async () => { const u = c.seo.siteUrl.trim() || (typeof location !== "undefined" ? location.origin + location.pathname : ""); try { if (navigator.share) { await navigator.share({ title: c.businessName, url: u }); } else { await navigator.clipboard.writeText(u); setShared("Link copied"); setTimeout(() => setShared(""), 2500); } } catch {} }}>{shared || "Share this store"}</button>}{c.location && <span>{c.location}</span>}{c.hours && <span>{c.hours}</span>}{links.length > 0 && <span className="sx-soc">{links.map((l) => <a key={l.key} href={l.href} target={l.href.startsWith("https") ? "_blank" : undefined} rel="noopener noreferrer">{l.label}</a>)}</span>}{extras.length > 0 && <span className="sx-soc">{extras.map(([k, l]) => <button key={k} type="button" className="sx-chip" onClick={() => go(k)}>{l}</button>)}</span>}{pub && credit && <span>Made with Oxygen</span>}</footer>
+      <footer className="sx-foot"><b style={{ color: t.fg }}>{c.businessName}</b>{c.store.shareLink && <button type="button" className="sx-chip" onClick={async () => { const u = c.seo.siteUrl.trim() || (typeof location !== "undefined" ? location.origin + location.pathname : ""); try { if (navigator.share) { await navigator.share({ title: c.businessName, url: u }); } else { await navigator.clipboard.writeText(u); setShared("Link copied"); setTimeout(() => setShared(""), 2500); } } catch {} }}>{shared || "Share this store"}</button>}{c.location && <span>{c.location}</span>}{c.hours && <span>{c.hours}</span>}{links.length > 0 && <span className="sx-soc">{links.map((l) => <a key={l.key} href={l.href} target={l.href.startsWith("https") ? "_blank" : undefined} rel="noopener noreferrer">{l.label}</a>)}</span>}{extras.length > 0 && <span className="sx-soc">{extras.map(([k, l]) => <button key={k} type="button" className="sx-chip" onClick={() => go(k)}>{l}</button>)}</span>}</footer>
       {flt && <a className="sx-float" href={flt.href} target={flt.href.startsWith("https") ? "_blank" : undefined} rel="noopener noreferrer" aria-label={flt.key === "whatsapp" ? "Chat on WhatsApp" : flt.key === "phone" ? "Call us" : "Email us"}>{flt.key === "whatsapp" ? "Chat" : flt.key === "phone" ? "Call" : "Email"}</a>}
       {item && <div className="sx-modal" onClick={() => setDetail("")}><div className="sx-sheet" role="dialog" aria-modal="true" aria-label={item.title} onClick={(e) => e.stopPropagation()}>
         <button className="sx-x" aria-label="Close" onClick={() => setDetail("")}>×</button><Pic slot={`item-${item.id}`} label={item.title} />

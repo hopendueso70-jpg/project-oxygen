@@ -6,6 +6,8 @@ export default function Terms() {
     <p>Oxygen is a web tool made by Teenex Multimedia Studio (TMS). It helps you describe a business, edit a website or app draft, and download the source code or a ready-to-upload folder.</p>
     <h2>What Oxygen does and does not do</h2>
     <ul><li>Oxygen does not host your website. You download it and put it online yourself.</li><li>Your applications are saved in your browser on your device. Clearing your browser data can delete them, so download a backup.</li><li>With a Pro account, your applications can also be saved to your account so you can open them on another device.</li></ul>
+    <h2>Orders, delivery and refunds on your website</h2>
+    <p>Oxygen is software only. When you add orders, delivery, payments or a refund policy to a website you make, the business that owns the website is the seller. Orders, delivery, returns and refunds to your customers are between you and them. Oxygen is not a party to those sales and does not handle, deliver or refund them. You can add your own Terms, Privacy and Refund policy to your website.</p>
     <h2>Your content</h2>
     <p>You own what you create. You are responsible for the words, prices, pictures and links you put in your site, and for having the right to use them. Do not use Oxygen for anything illegal, deceptive or harmful, or to copy another business’s name, logo or look.</p>
     <h2>Accounts</h2>

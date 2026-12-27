@@ -10,7 +10,7 @@ const included = [
   "Store extras: delivery partner, pay on delivery, bank accounts, share link, dietary tags",
   "Portfolio page with skills and videos",
   "Cloud save across devices, notepad and favourite looks",
-  "Privacy and Refund pages, up to 500 items and 250 gallery pictures",
+  "Up to 500 items and 250 gallery pictures",
 ];
 export default function Pro() {
   const { plan, session, ready } = useAccount();

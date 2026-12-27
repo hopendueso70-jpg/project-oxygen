@@ -11,7 +11,6 @@ export function proFeaturesUsed(c: AppConfig): string[] {
   if (d.items === "bento") out.push("Bento items");
   if (d.header === "floating") out.push("the floating header");
   if (d.header === "dropdown") out.push("the drop-down menu header");
-  if (c.legal.privacy || c.legal.refund) out.push("Privacy and Refund pages");
   if (d.order.some((k) => k === "ticker" || k === "cta")) out.push("Pro home sections");
   if (c.items.length > 100) out.push("more than 100 items");
   if (c.gallery.length > 20) out.push("more than 20 gallery pictures");
@@ -34,7 +33,6 @@ export function withoutPro(c: AppConfig): AppConfig {
     ...c,
     orders: { enabled: false, ownerId: "", siteKey: "" },
     modules: c.modules.filter((m) => m !== "portfolio").length ? c.modules.filter((m) => m !== "portfolio") : c.modules,
-    legal: { privacy: "", refund: "" },
     portfolio: { folder: "", rate: "", rateNote: "", skills: [], videos: [] },
     gallery: c.gallery.slice(0, 20),
     store: { shareLink: false, payOnDelivery: false, deliveryName: "", deliveryPhone: "", deliveryNote: "", banks: [] },

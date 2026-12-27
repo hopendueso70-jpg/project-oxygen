@@ -50,7 +50,8 @@ const portfolio = z.object({
   skills: z.array(z.object({ id, name: text(50), level: text(30) })).max(30).default([]),
   videos: z.array(z.object({ id, title: text(80), url: text(300) })).max(12).default([]),
 });
-const legal = z.object({ privacy: text(5000).default(""), refund: text(5000).default("") });
+const pdfDoc = z.string().max(1_800_000).refine((u) => u === "" || /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/.test(u), "Invalid PDF").default("");
+const legal = z.object({ privacy: text(5000).default(""), refund: text(5000).default(""), terms: text(5000).default(""), privacyPdf: pdfDoc, refundPdf: pdfDoc, termsPdf: pdfDoc });
 const orders = z.object({ enabled: z.boolean().default(false), ownerId: z.string().regex(/^[0-9a-f-]{36}$/i).or(z.literal("")).default(""), siteKey: id.or(z.literal("")).default("") });
 const analytics = z.object({ kind: z.enum(["none", "umami", "ga4"]).default("none"), id: text(60).default("") });
 
