@@ -8,6 +8,8 @@ export default function Privacy() {
     <p>Your applications, pictures and settings stay in your own browser. They are not sent to us.</p>
     <h2>If you create an account</h2>
     <ul><li>We keep your email address and sign-in details so you can log in.</li><li>With Pro cloud save we also keep the applications, pictures, notes and favourite looks you choose to save.</li><li>If you use the order system, we keep the orders customers place on your website (name, phone or email, message, items) so you can see them. They belong to you.</li></ul>
+    <h2>Visitor counting</h2>
+    <p>Oxygen counts visits and which features are used with Umami, a privacy-friendly tool that sets no cookies. It records page visits and feature names only, never what you type or the content of your applications.</p>
     <h2>Your AI key</h2>
     <p>If you connect your own AI key, it is stored in your browser only. It is sent directly to the AI provider you picked, never to us.</p>
     <h2>Websites you download</h2>
