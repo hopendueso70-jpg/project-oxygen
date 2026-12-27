@@ -1,6 +1,5 @@
 /* The 3D stage: real WebGL models that turn with the pointer. Nothing moves on its own. */
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { buildBottle, buildBox, buildCutout, buildJar, buildShoe, type StageItem } from "./models";
 
 export type StageHandle = { set: (i: number) => void; get: () => number; dispose: () => void };
@@ -11,6 +10,13 @@ const slotsFor = (n: number, wide: boolean): Slot[] => {
   return out;
 };
 
+/** A photo-studio environment: dark surround with soft boxes, so glass, metal and gloss pick up believable reflections. */
+function studioEnv(): THREE.Scene {
+  const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(60, 32, 16), new THREE.MeshBasicMaterial({ color: 0x20252f, side: THREE.BackSide })));
+  const box = (w: number, h: number, x: number, y: number, z: number, i: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i, i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+  box(16, 11, -12, 9, 15, 7); box(7, 18, 18, 4, 3, 3.5); box(24, 7, 0, 20, -3, 4.5); box(34, 5, 0, -12, 10, 1.4); box(10, 10, 6, 6, -18, 2.2);
+  return s;
+}
 function load(src: string): Promise<HTMLImageElement | null> {
   return new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.decoding = "async"; if (/^https?:/i.test(src)) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 }
@@ -23,10 +29,10 @@ export async function createStage(el: HTMLElement, items: StageItem[], opts: { s
   const probe = document.createElement("canvas"); if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) return null;
   let renderer: THREE.WebGLRenderer; try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" }); } catch { return null; }
   const imgs = await Promise.all(items.map((i) => load(i.image)));
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(Math.max((window.devicePixelRatio || 1) * 1.25, 1.5), 2.5)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.setClearColor(0x000000, 0);
   const cv = renderer.domElement; cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;outline:none"; el.appendChild(cv);
-  const scene = new THREE.Scene(); const pm = new THREE.PMREMGenerator(renderer); const envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environment = envTex;
-  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 5, 6); scene.add(key); const rim = new THREE.DirectionalLight(0xffffff, 0.8); rim.position.set(-5, 2, -4); scene.add(rim);
+  const scene = new THREE.Scene(); const pm = new THREE.PMREMGenerator(renderer); const envTex = pm.fromScene(studioEnv(), 0.025).texture; scene.environment = envTex;
+  const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(3.5, 7, 6); scene.add(key); const rim = new THREE.DirectionalLight(0xffffff, 0.8); rim.position.set(-5, 2, -4); scene.add(rim);
   const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 100); cam.position.set(0, 0.4, 13); cam.lookAt(0, 0, 0);
   const shadowTex = shadowTexture();
 
@@ -36,7 +42,8 @@ export async function createStage(el: HTMLElement, items: StageItem[], opts: { s
     const model = build(it, imgs[i]); const box = new THREE.Box3().setFromObject(model); const size = box.getSize(new THREE.Vector3()); const ctr = box.getCenter(new THREE.Vector3());
     const k = 2.4 / Math.max(size.y, size.x * 0.62, 0.001); model.scale.setScalar(k); model.position.sub(ctr.multiplyScalar(k));
     const pivot = new THREE.Group(); pivot.add(model); const root = new THREE.Group(); root.add(pivot);
-    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = -1.75; root.add(shadow);
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.4), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = -1.75; root.add(shadow);
+    model.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { const mm = m.material as THREE.Material; const t = (mm as THREE.MeshPhysicalMaterial).map; if (t) t.anisotropy = renderer.capabilities.getMaxAnisotropy(); } });
     scene.add(root); return { root, model: pivot, shadow, cur: { x: 0, z: -4, s: 0.2, y: 0, yaw: 0, pitch: 0 } };
   });
 
@@ -53,7 +60,7 @@ export async function createStage(el: HTMLElement, items: StageItem[], opts: { s
       const yawT = (rank === 0 ? tx * 0.9 + dragYaw : tx * 0.35 + dragYaw * 0.4) + (rank === 0 ? 0 : -Math.sign(rank) * 0.5); const pitT = ty * 0.35; c.yaw += (yawT - c.yaw) * e2; c.pitch += (pitT - c.pitch) * e2;
       if (Math.abs(s.x - c.x) + Math.abs(s.s - c.s) + Math.abs(yawT - c.yaw) + Math.abs(pitT - c.pitch) > 0.002) busy = true;
       o.root.position.set(c.x, c.y, c.z); o.root.scale.setScalar(c.s); o.model.rotation.set(c.pitch, c.yaw, 0);
-      (o.shadow.material as THREE.MeshBasicMaterial).opacity = rank === 0 ? 1 : 0.7;
+      (o.shadow.material as THREE.MeshBasicMaterial).opacity = rank === 0 ? 0.8 : 0.55;
     });
     renderer.render(scene, cam); if (busy) raf = requestAnimationFrame(frame); else last = 0;
   }

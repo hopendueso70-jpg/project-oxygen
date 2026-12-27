@@ -6,43 +6,72 @@ export type StageItem = { id: string; title: string; kind: ModelKind; color: str
 
 const mat = (o: THREE.MeshPhysicalMaterialParameters) => new THREE.MeshPhysicalMaterial(o);
 
-/** A printed label: the owner's picture if given, else a designed label with the product name. */
-export function labelTexture(it: StageItem, img: HTMLImageElement | null): THREE.CanvasTexture {
-  const W = 1024, H = 512; const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d")!;
-  if (img) { const r = Math.max(W / img.width, H / img.height); const w = img.width * r, h = img.height * r; g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); }
-  else {
-    g.fillStyle = it.accent; g.fillRect(0, 0, W, H); g.fillStyle = "rgba(255,255,255,.94)"; g.fillRect(0, 0, W, H);
-    g.fillStyle = it.color; g.fillRect(0, 0, W, 78); g.fillRect(0, H - 78, W, 78);
-    g.fillStyle = "#1b1b1f"; g.textAlign = "center"; g.textBaseline = "middle";
-    const words = it.title.split(" "); const size = words.length > 2 ? 78 : 96; g.font = `700 ${size}px Georgia, 'Times New Roman', serif`;
-    const lines: string[] = []; let cur = ""; for (const w of words) { const t = cur ? `${cur} ${w}` : w; if (g.measureText(t).width > W * 0.42 && cur) { lines.push(cur); cur = w; } else cur = t; } lines.push(cur);
-    lines.slice(0, 3).forEach((l, n, a) => g.fillText(l, W / 2 + 0, H / 2 + (n - (a.length - 1) / 2) * (size + 10)));
-    g.fillStyle = it.color; g.font = "600 34px system-ui, sans-serif"; g.fillText(it.label.toUpperCase().slice(0, 28), W / 2, H - 120);
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+/** Fine paper / leather grain used as a bump map so surfaces do not look like flat plastic. */
+export function grainTexture(size = 256, strength = 26): THREE.CanvasTexture {
+  const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d")!; const im = g.createImageData(size, size);
+  for (let i = 0; i < size * size; i++) { const v = 128 + (Math.random() - 0.5) * strength * 2; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); return t;
 }
 
-function lathe(points: [number, number][], seg = 64) { return new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), seg); }
+/** A printed label: the owner's picture if given, else a designed label with the product name. */
+export function labelTexture(it: StageItem, img: HTMLImageElement | null, tall = false): THREE.CanvasTexture {
+  const W = tall ? 1344 : 2048, H = tall ? 1700 : 1024; const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d")!;
+  if (img) { const r = Math.max(W / img.width, H / img.height); const w = img.width * r, h = img.height * r; g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = "high"; g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); }
+  else {
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#fffdf8"); bg.addColorStop(1, "#f1ebdf"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = it.color; g.fillRect(0, 0, W, 150); g.fillRect(0, H - 150, W, 150);
+    g.fillStyle = "rgba(255,255,255,.55)"; g.fillRect(0, 150, W, 5); g.fillRect(0, H - 155, W, 5);
+    g.strokeStyle = it.color; g.globalAlpha = 0.55; g.lineWidth = 5; const m = 230; g.strokeRect(W / 2 - Math.min(560, W / 2 - 80), 215, Math.min(1120, W - 160), H - 430); g.globalAlpha = 1;
+    g.fillStyle = "#1b1b1f"; g.textAlign = "center"; g.textBaseline = "middle";
+    const words = it.title.split(" "); const size = words.length > 2 ? 150 : 190; g.font = `700 ${size}px Georgia, 'Times New Roman', serif`;
+    const lines: string[] = []; let cur = ""; for (const w of words) { const t = cur ? `${cur} ${w}` : w; if (g.measureText(t).width > 980 && cur) { lines.push(cur); cur = w; } else cur = t; } lines.push(cur);
+    const top = lines.slice(0, 3); top.forEach((l, n, a) => g.fillText(l, W / 2, H / 2 - 20 + (n - (a.length - 1) / 2) * (size + 14)));
+    g.fillStyle = it.color; g.font = "600 56px system-ui, sans-serif"; (g as unknown as { letterSpacing: string }).letterSpacing = "10px"; g.fillText(it.label.toUpperCase().slice(0, 26), W / 2, H - 275); void m;
+    g.beginPath(); g.arc(W / 2, 268, 12, 0, Math.PI * 2); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+function lathe(points: [number, number][], seg = 96) { return new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), seg); }
+/** A cap with fine vertical ridges. */
+function knurled(r: number, h: number, ridges = 72, depth = 0.018): THREE.BufferGeometry {
+  const geo = new THREE.CylinderGeometry(r, r, h, ridges * 2, 1, false); const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); const rad = Math.hypot(x, z); if (rad < r * 0.9) continue; const a = Math.atan2(z, x); const k = (Math.round(((a + Math.PI) / (Math.PI * 2)) * ridges * 2) % 2 === 0) ? 1 : 1 - depth / r; p.setX(i, x * k); p.setZ(i, z * k); }
+  geo.computeVertexNormals(); return geo;
+}
+const glassMat = (tint: THREE.ColorRepresentation, op: number) => mat({ color: tint, roughness: 0.02, metalness: 0, transparent: true, opacity: op, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.8, ior: 1.5, specularIntensity: 1, side: THREE.DoubleSide, depthWrite: false });
 
 export function buildJar(it: StageItem, img: HTMLImageElement | null): THREE.Group {
   const g = new THREE.Group();
-  const glass = mat({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.22, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.4, side: THREE.DoubleSide, depthWrite: false });
-  const body = lathe([[0, -0.6], [0.52, -0.6], [0.6, -0.52], [0.62, -0.3], [0.62, 0.38], [0.56, 0.52], [0.46, 0.58], [0.44, 0.68], [0.44, 0.74]]);
-  const fill = lathe([[0, -0.56], [0.5, -0.56], [0.57, -0.5], [0.58, -0.3], [0.58, 0.3], [0.52, 0.45], [0.4, 0.5], [0, 0.5]]);
-  g.add(new THREE.Mesh(fill, mat({ color: it.color, roughness: 0.32, clearcoat: 0.6 })));
-  const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.63, 0.63, 0.72, 72, 1, true, -Math.PI * 0.62, Math.PI * 1.24), mat({ map: labelTexture(it, img), roughness: 0.55, side: THREE.DoubleSide })); lab.position.y = -0.06; g.add(lab);
-  g.add(new THREE.Mesh(body, glass));
-  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.2, 64), mat({ color: it.accent, metalness: 0.85, roughness: 0.28 })); lid.position.y = 0.82; g.add(lid);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.025, 12, 64), mat({ color: it.accent, metalness: 0.9, roughness: 0.2 })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.72; g.add(rim);
+  // glass wall: outer and inner surface, so the edge has real thickness
+  const outer = lathe([[0, -0.62], [0.5, -0.62], [0.58, -0.58], [0.62, -0.46], [0.63, -0.3], [0.63, 0.38], [0.6, 0.5], [0.52, 0.58], [0.47, 0.62], [0.47, 0.76], [0.5, 0.78], [0.5, 0.8]]);
+  const inner = lathe([[0, -0.58], [0.48, -0.58], [0.56, -0.54], [0.59, -0.42], [0.6, -0.3], [0.6, 0.38], [0.57, 0.49], [0.49, 0.56], [0.44, 0.6], [0.44, 0.78]]);
+  const glass = glassMat(0xeef6ff, 0.2); g.add(new THREE.Mesh(outer, glass)); g.add(new THREE.Mesh(inner, glassMat(0xffffff, 0.1)));
+  // contents with a soft surface and a glossy meniscus
+  const fill = lathe([[0, -0.57], [0.47, -0.57], [0.55, -0.53], [0.58, -0.4], [0.59, -0.3], [0.59, 0.3], [0.57, 0.4], [0.5, 0.45], [0, 0.45]]);
+  g.add(new THREE.Mesh(fill, mat({ color: it.color, roughness: 0.22, clearcoat: 0.9, clearcoatRoughness: 0.1, sheen: 0.6, sheenColor: new THREE.Color(it.color).lerp(new THREE.Color("#fff"), 0.5) })));
+  // paper label wrapped on the glass
+  const grain = grainTexture(128, 10);
+  const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.642, 0.642, 0.74, 128, 1, true, -Math.PI * 0.64, Math.PI * 1.28), mat({ map: labelTexture(it, img), bumpMap: grain, bumpScale: 0.6, roughness: 0.55, clearcoat: 0.12, side: THREE.DoubleSide })); lab.position.y = -0.08; g.add(lab);
+  // lid: bevelled top, ridged side, seal ring and a thin neck band
+  const metal = (c: THREE.ColorRepresentation) => mat({ color: c, metalness: 1, roughness: 0.22, clearcoat: 0.4, envMapIntensity: 1.5 });
+  const lid = new THREE.Mesh(knurled(0.53, 0.2), metal(it.accent)); lid.position.y = 0.9; g.add(lid);
+  const top = new THREE.Mesh(lathe([[0, 1.005], [0.46, 1.005], [0.5, 0.99], [0.535, 0.96], [0.535, 0.9]]), metal(it.accent)); g.add(top);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.022, 14, 96), metal(it.accent)); band.rotation.x = Math.PI / 2; band.position.y = 0.78; g.add(band);
+  const threads = [0.64, 0.68, 0.72].map((y) => { const t = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.014, 8, 96), glassMat(0xffffff, 0.35)); t.rotation.x = Math.PI / 2; t.position.y = y; return t; }); threads.forEach((t) => g.add(t));
   return g;
 }
 
 export function buildBottle(it: StageItem, img: HTMLImageElement | null): THREE.Group {
-  const g = new THREE.Group();
-  const glass = mat({ color: it.color, roughness: 0.06, transparent: true, opacity: 0.55, clearcoat: 1, envMapIntensity: 1.5, side: THREE.DoubleSide, depthWrite: false });
-  g.add(new THREE.Mesh(lathe([[0, -0.9], [0.4, -0.9], [0.46, -0.82], [0.46, 0.1], [0.4, 0.4], [0.2, 0.62], [0.16, 0.72], [0.16, 1.0]]), glass));
-  const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.472, 0.472, 0.7, 72, 1, true, -Math.PI * 0.6, Math.PI * 1.2), mat({ map: labelTexture(it, img), roughness: 0.5, side: THREE.DoubleSide })); lab.position.y = -0.3; g.add(lab);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.22, 48), mat({ color: it.accent, metalness: 0.8, roughness: 0.3 })); cap.position.y = 1.08; g.add(cap);
+  const g = new THREE.Group(); const tint = new THREE.Color(it.color);
+  const outer = lathe([[0, -0.92], [0.38, -0.92], [0.45, -0.88], [0.48, -0.78], [0.48, 0.12], [0.45, 0.32], [0.36, 0.52], [0.22, 0.66], [0.17, 0.74], [0.165, 1.0], [0.19, 1.02], [0.19, 1.06]]);
+  g.add(new THREE.Mesh(outer, glassMat(tint.clone().lerp(new THREE.Color("#ffffff"), 0.35), 0.5)));
+  g.add(new THREE.Mesh(lathe([[0, -0.86], [0.36, -0.86], [0.43, -0.82], [0.455, -0.72], [0.455, 0.1], [0.43, 0.28], [0.34, 0.46], [0.2, 0.58], [0, 0.6]]), mat({ color: tint, roughness: 0.14, clearcoat: 1, transparent: true, opacity: 0.88, envMapIntensity: 1.6 })));
+  const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.493, 0.493, 0.72, 128, 1, true, -Math.PI * 0.62, Math.PI * 1.24), mat({ map: labelTexture(it, img), bumpMap: grainTexture(128, 10), bumpScale: 0.5, roughness: 0.5, clearcoat: 0.12, side: THREE.DoubleSide })); lab.position.y = -0.32; g.add(lab);
+  const metal = mat({ color: it.accent, metalness: 1, roughness: 0.24, clearcoat: 0.4, envMapIntensity: 1.5 });
+  const cap = new THREE.Mesh(knurled(0.2, 0.26, 56, 0.014), metal); cap.position.y = 1.15; g.add(cap);
+  const capTop = new THREE.Mesh(lathe([[0, 1.285], [0.15, 1.285], [0.2, 1.26], [0.2, 1.2]]), metal); g.add(capTop);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.02, 12, 64), metal); ring.rotation.x = Math.PI / 2; ring.position.y = 1.02; g.add(ring);
   return g;
 }
 
@@ -51,7 +80,7 @@ export function buildBox(it: StageItem, img: HTMLImageElement | null): THREE.Gro
   const g = new THREE.Group(); const w = 1.5, h = 1.9, r = 0.12; const s = new THREE.Shape();
   s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r); s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2); s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
   const geo = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 4, curveSegments: 10 }); geo.translate(0, 0, -0.25); uvFromBounds(geo);
-  const front = mat({ map: labelTexture({ ...it, title: it.title }, img), roughness: 0.4, clearcoat: 0.5 }); const side = mat({ color: it.color, roughness: 0.5 });
+  const front = mat({ map: labelTexture({ ...it, title: it.title }, img, true), bumpMap: grainTexture(128, 8), bumpScale: 0.4, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.15 }); const side = mat({ color: it.color, roughness: 0.42, clearcoat: 0.4, sheen: 0.4 });
   g.add(new THREE.Mesh(geo, [front, side])); return g;
 }
 
@@ -81,7 +110,7 @@ export function buildCutout(it: StageItem, img: HTMLImageElement | null): THREE.
   geo.computeBoundingBox(); const b = geo.boundingBox!; const p = geo.attributes.position; const uv = new Float32Array(p.count * 2);
   const fw = w * sc, fh = h * sc; for (let i = 0; i < p.count; i++) { uv[i * 2] = (p.getX(i) + fw / 2) / fw; uv[i * 2 + 1] = (p.getY(i) + fh / 2) / fh; } geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); void b;
   const tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true; tex.anisotropy = 4;
-  g.add(new THREE.Mesh(geo, [mat({ map: tex, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.2 }), mat({ color: new THREE.Color(it.color).lerp(new THREE.Color("#ffffff"), 0.25), roughness: 0.35, metalness: 0.15 })]));
+  g.add(new THREE.Mesh(geo, [mat({ map: tex, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.12 }), mat({ color: new THREE.Color(it.color).lerp(new THREE.Color("#ffffff"), 0.25), roughness: 0.35, metalness: 0.15 })]));
   return g;
 }
 function dp(pts: [number, number][], eps: number): [number, number][] {
@@ -118,7 +147,8 @@ function footprint(grow: number): THREE.Shape {
 
 export function buildShoe(it: StageItem): THREE.Group {
   const g = new THREE.Group(); const main = new THREE.Color(it.color), acc = new THREE.Color(it.accent);
-  const leather = (c: THREE.Color) => mat({ color: c, roughness: 0.46, clearcoat: 0.45, clearcoatRoughness: 0.3 });
+  const grain = grainTexture(256, 22); grain.repeat.set(10, 5);
+  const leather = (c: THREE.Color) => mat({ color: c, roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.28, bumpMap: grain, bumpScale: 0.8, sheen: 0.5, sheenColor: c.clone().lerp(new THREE.Color('#fff'), 0.4) });
   g.add(new THREE.Mesh(loft(0, 1, 0), leather(main)));
   g.add(new THREE.Mesh(loft(0.84, 1, 0.014, 20), leather(acc))); g.add(new THREE.Mesh(loft(0, 0.2, 0.014, 20), leather(acc)));
   // padded collar and dark inside
@@ -134,6 +164,19 @@ export function buildShoe(it: StageItem): THREE.Group {
     const pts = [0.3, 0.38, 0.46, 0.54, 0.62, 0.7].map((t, i) => { const s = 0.62 - i * 0.05; const sn = Math.pow(s, 1 / pAt(t)); const cs = Math.sqrt(Math.max(0, 1 - sn * sn)); return new THREE.Vector3(t * L, hAt(t) * s, side * (wAt(t) * Math.pow(cs, 0.72) + 0.012)); });
     g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.035, 8), mat({ color: acc, roughness: 0.5 })));
   }
+
+  // dotted stitching along the toe-cap and heel seams
+  const stitch = (t0: number, from: number, to: number, count: number) => { const geo = new THREE.SphereGeometry(0.014, 6, 5); const m = new THREE.InstancedMesh(geo, mat({ color: 0xf2efe6, roughness: 0.8 }), count); const d = new THREE.Object3D();
+    for (let i = 0; i < count; i++) { const th = from + (to - from) * (i / (count - 1)); const [z, y] = section(t0, th, 0.02); d.position.set(t0 * L, y, z); d.updateMatrix(); m.setMatrixAt(i, d.matrix); } g.add(m); };
+  stitch(0.842, 0.12, Math.PI - 0.12, 26); stitch(0.198, 0.12, Math.PI - 0.12, 30);
+  // metal eyelets on both sides of the lacing
+  const eye = mat({ color: 0xcfcfd4, metalness: 1, roughness: 0.25 });
+  for (let n = 0; n < 6; n++) for (const side of [1, -1]) { const t = 0.47 + n * 0.062; const w = wAt(t); const cs = Math.pow(0.34, 1 / 0.72); const sn = Math.sqrt(1 - cs * cs); const y = hAt(t) * Math.pow(sn, pAt(t)); const e = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.011, 8, 20), eye); e.rotation.x = Math.PI / 2; e.position.set(t * L, y + 0.006, side * w * 0.34); g.add(e); }
+  // pull tab at the heel and a small label on the tongue
+  const tab = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.13), leather(acc)); tab.position.set(-0.01, hAt(0.02) * 0.9, 0); g.add(tab);
+  const tag = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.012, 0.1), leather(acc)); tag.position.set(0.4 * L + 0.1, hAt(0.4) + 0.2, 0); tag.rotation.z = 0.5; g.add(tag);
+  // tread lines on the outsole edge
+  for (let n = 0; n < 16; n++) { const t = 0.06 + n * 0.055; const b = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.045, (wAt(t) + 0.045) * 2), mat({ color: 0x2a2a30, roughness: 0.95 })); b.position.set(t * L, -0.255, 0); g.add(b); }
   // soles: white midsole, dark outsole
   const slab = (grow: number, depth: number, y: number, color: THREE.ColorRepresentation, rough: number) => {
     const geo = new THREE.ExtrudeGeometry(footprint(grow), { depth, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 4, curveSegments: 6 }); const m = new THREE.Mesh(geo, mat({ color, roughness: rough })); m.rotation.x = -Math.PI / 2; m.position.y = y; return m;
