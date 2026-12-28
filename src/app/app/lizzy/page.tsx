@@ -13,6 +13,7 @@ const release = { name: "Lizzy 3", items: [
   { title: "Surprise me, progress ring and name ideas (free)", body: "In the editor, the ring shows how finished your site is and what to do next, and Surprise me tries a random new look. On the create page, Need a name? gives ideas." },
   { title: "Share card and confetti (free)", body: "On the download page, make a picture of your site to post on WhatsApp, Instagram or TikTok. Your first download gets a little confetti." },
   { title: "Template of the week (free)", body: "The start page features one category each week. It opens the create page already filled in." },
+  { title: "Full website footer (free)", body: "Every site now ends with a footer: your name and headline, shop categories or page links, a Delivery and returns summary with a link to your full Refund page, and your contact details. Only details you filled in are shown." },
   { title: "Your own Terms, Privacy and Refund pages (free)", body: "Upload your own PDF or type the text, for each of the three. Optional starter text for Privacy and Refund is a general template, not legal advice. The business is responsible for what its pages say." },
   { title: "Order system (Pro)", body: "Customers get an order number when they order on your published website and can check its status. You manage every order and add notes on your Orders page." },
   { title: "More room (Pro)", body: "Up to 500 items and 250 gallery pictures, saved safely in your account." },
