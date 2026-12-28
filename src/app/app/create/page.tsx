@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Editor } from "@/components/Editor";
 import { Preview } from "@/components/Preview";
 import { Err, Field, Head } from "@/components/ui";
@@ -12,6 +12,7 @@ import { aiEdit } from "@/lib/ai/edit";
 import { activeKey, useAi } from "@/lib/ai/settings";
 import { track } from "@/lib/analytics";
 import { store } from "@/lib/store";
+import { suggestNames } from "@/lib/fun";
 
 const example = "I own a construction and real estate company. I want customers to browse available land, search by location, compare prices, view property images and submit enquiries.";
 
@@ -23,6 +24,11 @@ export default function Create() {
   const [error, setError] = useState(""); const [saving, setSaving] = useState(false);
   const acc = useAccount(); const locked = !isFreeCategory(form.category) && !acc.plan.pro;
   const [ai] = useAi(); const aiReady = !!activeKey(ai) && !!ai.models[ai.provider]; const [useAiDraft, setUseAiDraft] = useState(true); const [note, setNote] = useState("");
+  const [names, setNames] = useState<string[]>([]);
+  useEffect(() => { // "Template of the week" links here with a category and a starter description
+    const q = new URLSearchParams(location.search); const cat = q.get("category"); const p = q.get("prompt");
+    if (cat && cat in categories) setForm((f) => ({ ...f, category: cat, prompt: p ? p.slice(0, 600) : f.prompt }));
+  }, []);
   const bind = (k: keyof typeof form) => ({ value: form[k], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value }) });
 
   async function generate(e: React.FormEvent) {
@@ -67,6 +73,8 @@ export default function Create() {
       <Field label="Describe your business and what the app should do"><textarea required minLength={10} maxLength={2000} className="input min-h-36" placeholder={example} {...bind("prompt")} /></Field>
       <button type="button" className="min-h-11 text-sm text-accent" onClick={() => setForm({ ...form, prompt: example, category: "construction-real-estate" })}>Use the example</button>
       <Field label="Business name"><input required maxLength={120} className="input" {...bind("businessName")} /></Field>
+      <div className="-mt-2 flex flex-wrap items-center gap-2"><button type="button" className="chip" onClick={() => setNames(suggestNames(form.category, form.prompt, form.location))}>💡 {names.length ? "More name ideas" : "Need a name? Get ideas"}</button>
+        {names.map((n) => <button key={n} type="button" className="chip chip-on" onClick={() => setForm({ ...form, businessName: n })}>{n}</button>)}</div>
       <Field label="Business category"><select className="input" {...bind("category")}>{Object.entries(categories).map(([k, v]) => <option key={k} value={k}>{v.name}{isFreeCategory(k) ? "" : " (Pro)"}</option>)}</select></Field>
       {locked && <p role="status" className="text-sm text-muted">This category is part of Pro, which opens soon. Choose one of the free categories, or <a className="text-accent underline" href="/app/account/">sign in</a> if you already have Pro.</p>}
       <Field label="Location (optional)"><input maxLength={80} className="input" {...bind("location")} /></Field>

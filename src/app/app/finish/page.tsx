@@ -7,6 +7,8 @@ import { useAccount } from "@/lib/cloud";
 import { proFeaturesUsed, withoutPro } from "@/lib/pro";
 import { buildDropPackage, buildProject, downloadZip, type ExportResult } from "@/lib/export/build";
 import { track } from "@/lib/analytics";
+import { confetti } from "@/components/Confetti";
+import { makeShareCard } from "@/lib/shareCard";
 import { store, type App, type Steps } from "@/lib/store";
 
 const CHECKS: [string, string][] = [
@@ -37,13 +39,13 @@ function Finish({ app }: { app: App }) {
 
   async function download() {
     setBusy(true); setError(""); setMsg("");
-    try { const r = pkg ?? (await buildProject(outCfg)); setPkg(r); downloadZip(r); track("source_downloaded"); setMsg(`Downloaded ${r.zipName}. Check your Downloads folder.`); await persist({ ...steps, downloaded: true }); }
+    try { const r = pkg ?? (await buildProject(outCfg)); setPkg(r); downloadZip(r); track("source_downloaded"); if (!steps.downloaded) confetti(); setMsg(`Downloaded ${r.zipName}. Check your Downloads folder. Your site is ready to go live!`); await persist({ ...steps, downloaded: true }); }
     catch (e) { setError("The source code could not be prepared: " + (e as Error).message); }
     setBusy(false);
   }
   async function downloadDrop() {
     setDropBusy(true); setError(""); setMsg("");
-    try { const r = await buildDropPackage(outCfg); downloadZip(r); track("drop_package_downloaded"); setMsg(`Downloaded ${r.zipName}. Extract it, then drag the extracted folder onto your host (Step 2).`); await persist({ ...steps, downloaded: true }); }
+    try { const r = await buildDropPackage(outCfg); downloadZip(r); track("drop_package_downloaded"); if (!steps.downloaded) confetti(); setMsg(`Downloaded ${r.zipName}. Your site is ready to go live! Extract it, then drag the extracted folder onto your host (Step 2).`); await persist({ ...steps, downloaded: true }); }
     catch (e) { setError("The website folder could not be prepared: " + (e as Error).message); }
     setDropBusy(false);
   }
@@ -52,6 +54,14 @@ function Finish({ app }: { app: App }) {
     if (v && !/^https:\/\/\S{4,255}$/.test(v)) { setError("Enter the full website address, starting with https://"); return; }
     const next = { ...steps, url_saved: !!v }; setSteps(next);
     try { await store.saveDelivery(app.id, next, v); if (v) track("live_url_saved"); setMsg(v ? "Website address saved to your dashboard." : "Website address removed."); } catch (e) { setError((e as Error).message); }
+  }
+  async function shareCard() {
+    setError(""); setMsg("");
+    try {
+      const blob = await makeShareCard(outCfg); const file = new File([blob], `${app.config.businessName.replace(/[^A-Za-z0-9 ._-]/g, "").trim() || "my-site"} share card.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: app.config.businessName }); track("share_card"); return; } catch (e) { if ((e as Error).name === "AbortError") return; } }
+      const u = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = u; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); track("share_card"); setMsg("Share card saved. Post it on WhatsApp, Instagram or TikTok.");
+    } catch (e) { setError((e as Error).message); }
   }
   const samples = app.config.items.filter((i) => i.sample).length;
   const tree = pkg?.files ?? [];
@@ -72,6 +82,7 @@ function Finish({ app }: { app: App }) {
           <button className="btn-2 mt-3 w-full" disabled={busy} onClick={download}>{busy ? "Preparing…" : "⬇ Download complete source code"}</button></div>
       </div>
       {samples > 0 && <p className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">{samples} item{samples === 1 ? " is" : "s are"} still marked Sample. <Link className="text-accent underline" href={`/app/edit?id=${app.id}`}>Replace them in the editor</Link> before you share the site.</p>}
+      <div className="mt-3 rounded-xl border border-line p-4"><b>Share card</b><p className="mt-1 text-sm text-muted">A ready-made picture with your name, headline and look, to post on WhatsApp, Instagram or TikTok.</p><button className="btn-2 mt-3 w-full sm:w-auto" onClick={shareCard}>🖼 Make my share card</button></div>
       <details className="mt-4 text-sm"><summary className="min-h-11 cursor-pointer py-2 text-accent">View source package contents{tree.length ? ` (${tree.length} files)` : ""}</summary>
         <ul className="mt-1 max-h-64 overflow-auto rounded-xl border border-line p-3 font-mono text-xs leading-6 text-muted">{tree.map((f) => <li key={f.path} className="break-all">{f.path}</li>)}{!tree.length && <li>Preparing…</li>}</ul></details>
     </section>

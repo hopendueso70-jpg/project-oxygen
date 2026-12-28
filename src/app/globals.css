@@ -21,5 +21,8 @@ button { cursor: pointer; }
   .chip-on { @apply border-accent bg-accent/15 text-fg; }
 }
 .rise { animation: rise .4s ease-out both; }
+@media (hover: hover) { .card { transition: transform .2s ease, box-shadow .2s ease; } a.card:hover, .card.lift:hover { transform: translateY(-3px); box-shadow: 0 10px 28px -14px rgba(0,0,0,.45); } }
+.btn, .btn-2, .chip { transition: transform .12s ease, filter .15s ease; } .btn:active, .btn-2:active, .chip:active { transform: scale(.96); } @media (hover: hover) { .btn:hover { filter: brightness(1.08); } }
+.glow { position: absolute; inset: -20% -10% auto auto; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(circle, rgba(29,95,224,.28), transparent 65%); filter: blur(30px); pointer-events: none; transition: transform .25s ease-out; z-index: -1; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -7,6 +7,7 @@ import { Art } from "./Art";
 import { Field } from "./ui";
 import { AiPanel } from "./AiPanel";
 import { limits } from "@/lib/pro";
+import { readiness, surprise } from "@/lib/fun";
 import { dietTags } from "@/lib/engine/config";
 import { useAccount } from "@/lib/cloud";
 import { LegalPanel, Model3DPanel, ContactPanel, OrderSystemPanel, PortfolioPanel, StorePanel, PaymentsPanel, TrackingPanel, LogoPanel, LookPanel, OrderPanel, PricePanel, ShareAndStats } from "./DesignEditor";
@@ -56,8 +57,14 @@ export function Editor({ value: c, onChange }: Props) {
   const Del = ({ onClick }: { onClick: () => void }) => <button type="button" className="chip text-red-400" onClick={onClick}>Remove</button>;
   const itemsLabel = categories[c.category]?.itemsLabel ?? "Items";
 
+  const rd = readiness(c); const R = 22, C = 2 * Math.PI * R;
   return (
     <div className="space-y-3">
+      <div className="card flex items-center gap-4" role="status">
+        <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden className="shrink-0 -rotate-90"><circle cx="28" cy="28" r={R} fill="none" stroke="currentColor" strokeOpacity=".15" strokeWidth="6" /><circle cx="28" cy="28" r={R} fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - rd.pct / 100)} style={{ transition: "stroke-dashoffset .5s ease" }} /></svg>
+        <div className="min-w-0 flex-1"><b>Your site is {rd.pct}% ready</b><p className="text-sm text-muted">Next: {rd.tip}</p></div>
+        <button type="button" className="chip shrink-0" onClick={() => onChange({ ...c, ...surprise(c, isPro) })} title="Try a random new look">🎲 Surprise me</button>
+      </div>
       <Section title="Basics" open>
         {text("businessName", "Business name", 120)}{text("tagline", "Headline", 160)}
         <Field label="About"><textarea className="input min-h-24" maxLength={1000} value={c.about} onChange={(e) => set({ about: e.target.value })} /></Field>
