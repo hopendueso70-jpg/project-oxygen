@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Editor } from "@/components/Editor";
-import { Preview } from "@/components/Preview";
+import { InlinePreview } from "@/components/InlinePreview";
+import { useAccount } from "@/lib/cloud";
 import { Err, Head, Loading, useLoad } from "@/components/ui";
 import { whyInvalid, type AppConfig } from "@/lib/engine/config";
 import { store, type App } from "@/lib/store";
@@ -13,7 +14,7 @@ function Form({ app }: { app: App }) {
   const [c, setC] = useState<AppConfig>(app.config);
   const [tab, setTab] = useState(q.get("view") === "preview" ? "preview" : "edit");
   const [msg, setMsg] = useState(""); const [error, setError] = useState(""); const [busy, setBusy] = useState(false); const [confirming, setConfirming] = useState(false);
-  const [auto, setAuto] = useState("");
+  const [auto, setAuto] = useState(""); const isPro = useAccount().plan.pro;
   const dirty = useRef(false); const latest = useRef(c); latest.current = c;
   // Autosave: every change is stored in this browser a moment after you stop typing.
   useEffect(() => {
@@ -31,7 +32,7 @@ function Form({ app }: { app: App }) {
   return (<>
     <Head title={c.businessName || "Untitled"} sub={app.liveUrl ? "Live website address saved" : "In progress"} />
     <div className="mb-4 flex gap-2">{["edit", "preview"].map((t) => <button key={t} className={`chip capitalize ${tab === t ? "chip-on" : ""}`} onClick={() => setTab(t)}>{t}</button>)}</div>
-    <div hidden={tab !== "edit"}><Editor value={c} onChange={(v) => { dirty.current = true; setAuto("Saving…"); setC(v); setMsg(""); }} /></div>{tab === "preview" && <Preview config={c} />}
+    <div hidden={tab !== "edit"}><Editor value={c} onChange={(v) => { dirty.current = true; setAuto("Saving…"); setC(v); setMsg(""); }} /></div>{tab === "preview" && <InlinePreview config={c} isPro={isPro} onChange={(v) => { dirty.current = true; setAuto("Saving…"); setC(v); setMsg(""); }} />}
     <div className="card mt-4"><b>Finished editing?</b><p className="mt-1 text-sm text-muted">Download your complete source code and follow the steps to put your website online with GitHub and Netlify.</p>
       <button className="btn mt-3 w-full sm:w-auto" disabled={busy} onClick={() => run(async () => { { const why = whyInvalid(c); if (why) throw new Error(why); } await store.saveApp(app.id, c); dirty.current = false; router.push(`/app/finish?id=${app.id}`); })}>Save and finish →</button></div>
     <div className="mt-4 space-y-3">
