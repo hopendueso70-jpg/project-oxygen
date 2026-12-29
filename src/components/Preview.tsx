@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { categories, modules } from "@/lib/engine/catalog";
 import { resolveTheme } from "@/lib/engine/design";
 import { fmtOrderNo, placeOrder, statusLabel, trackOrder } from "@/lib/engine/orderApi";
+import { folioLabels } from "@/lib/engine/design";
 import { videoEmbed, contactLinks, digits, findTracking, floatingLink, fmtPrice, paypalId, paystackKey, parseCsv, trackingUrl } from "@/lib/engine/links";
 import { dietTags, type AppConfig, type Item, type ModuleId } from "@/lib/engine/config";
 import { Art } from "./Art";
@@ -227,10 +228,11 @@ export function Preview({ config: c, mode = "preview", onSubmit }: { config: App
     </>
   );
 
-  const label = (m: ModuleId) => (m === "catalogue" ? cat?.itemsLabel ?? "Browse" : modules[m].label);
+  const label = (m: ModuleId) => c.labels[`m-${m}`] || (m === "catalogue" ? cat?.itemsLabel ?? "Browse" : modules[m].label);
 
   // Folio layout: a different home page for portfolios, with big type, numbered work and optional picture backgrounds.
   const folio = () => {
+    const L = (k: string) => c.labels[k] || folioLabels[k];
     const bgSrc = (k: string) => c.images[`bg-${k}`];
     const sec = (k: string, cls: string, kids: React.ReactNode) => { const b = bgSrc(k); return <section key={k} className={`fo-sec ${cls} ${b ? "has-bg" : ""}`} data-bgkey={k} style={b ? ({ "--bgi": `url(${JSON.stringify(b)})`, "--bgd": c.design.bgDim / 100 } as React.CSSProperties) : undefined}><div className="fo-in">{kids}</div></section>; };
     const act = c.modules.find((m) => ["enquiries", "bookings", "appointments", "orders"].includes(m)) ?? pages[0] ?? "home";
@@ -239,33 +241,33 @@ export function Preview({ config: c, mode = "preview", onSubmit }: { config: App
     return <div className="fo">
       {sec("hero", "fo-hero", <div className="fo-hgrid">
         <div>
-          <p className="fo-eyebrow"><i /> Available for new projects{c.location ? ` · ${c.location}` : ""}</p>
+          <p className="fo-eyebrow"><i /> {L("avail")}{c.location ? ` · ${c.location}` : ""}</p>
           <h1>{live && motion === "lively" ? c.tagline.split(" ").map((w, i) => <span key={i} className="sx-w" style={{ "--i": i } as React.CSSProperties}>{w}</span>) : c.tagline}</h1>
           <p className="fo-by">By <b>{c.businessName}</b></p>
           <p className="fo-lead">{c.about.length > 220 ? c.about.slice(0, 217).replace(/\s+\S*$/, "") + "…" : c.about}</p>
-          <div className="sx-row"><button className="sx-btn" onClick={() => go(act)}>{c.cta}</button>{pages.includes("catalogue") && <button className="sx-btn ghost" onClick={() => go("catalogue")}>See my work</button>}</div>
+          <div className="sx-row"><button className="sx-btn" onClick={() => go(act)}>{c.cta}</button>{pages.includes("catalogue") && <button className="sx-btn ghost" onClick={() => go("catalogue")}>{L("seeWork")}</button>}</div>
         </div>
         <div className="fo-portrait"><Pic slot="hero" label={c.businessName} /></div>
       </div>)}
       {sk.length > 0 && <div className="fo-mq" aria-hidden="true"><div className="tk">{[0, 1].map((n) => sk.map((k) => <span key={`${n}-${k.id}`}>{k.name} <i>✦</i></span>))}</div></div>}
       {work.length > 0 && sec("work", "fo-work", <>
-        <div className="fo-head"><h2>Selected work</h2><p>{String(c.items.length).padStart(2, "0")} project{c.items.length === 1 ? "" : "s"}</p></div>
+        <div className="fo-head"><h2>{L("work")}</h2><p>{String(c.items.length).padStart(2, "0")} project{c.items.length === 1 ? "" : "s"}</p></div>
         <div className="fo-proj">{work.map((i, n) => <article key={i.id} className={`fo-row ${n % 2 ? "alt" : ""}`}>
           <button className="fo-img" onClick={() => setDetail(i.id)} aria-label={`View ${i.title}`}><Pic slot={`item-${i.id}`} label={i.title} />{i.sample && <span className="sx-badge">Sample</span>}</button>
           <div className="fo-meta"><span className="fo-num">{String(n + 1).padStart(2, "0")}</span>{i.tag && <span className="sx-tag">{i.tag}</span>}<h3>{i.title}</h3>{i.meta && <p className="fo-m">{i.meta}</p>}<p>{i.description}</p>
-            <div className="sx-row" style={{ alignItems: "center" }}>{i.price && <Price i={i} />}<button className="sx-btn sm" onClick={() => setDetail(i.id)}>View project →</button></div></div>
+            <div className="sx-row" style={{ alignItems: "center" }}>{i.price && <Price i={i} />}<button className="sx-btn sm" onClick={() => setDetail(i.id)}>{L("viewProject")}</button></div></div>
         </article>)}</div>
         {c.items.length > 6 && <div style={{ marginTop: 28 }}><button className="sx-btn ghost" onClick={() => go("catalogue")}>All {c.items.length} projects</button></div>}</>)}
-      {sec("about", "fo-about", <div className="fo-two"><h2>About me</h2><div><p style={{ whiteSpace: "pre-line" }}>{c.about}</p>
+      {sec("about", "fo-about", <div className="fo-two"><h2>{L("aboutH")}</h2><div><p style={{ whiteSpace: "pre-line" }}>{c.about}</p>
         {c.stats.length > 0 && <div className="fo-stats">{c.stats.map((x) => <div key={x.id}><Count v={x.value} on={live && motion === "lively"} /><span>{x.label}</span></div>)}</div>}</div></div>)}
-      {(sk.length > 0 || c.portfolio.rate) && sec("skills", "fo-skills", <div className="fo-two"><h2>What I do</h2><div>
+      {(sk.length > 0 || c.portfolio.rate) && sec("skills", "fo-skills", <div className="fo-two"><h2>{L("skillsH")}</h2><div>
         {sk.map((k) => <div key={k.id} className="fo-bar"><div><b>{k.name}</b>{k.level && <span>{k.level}</span>}</div><i><u style={{ width: `${lvl(k.level)}%` }} /></i></div>)}
-        {(c.portfolio.rate || c.portfolio.rateNote) && <div className="fo-rate"><span className="sx-tag">Rates</span><h3>{c.portfolio.rate}</h3>{c.portfolio.rateNote && <p>{c.portfolio.rateNote}</p>}</div>}</div></div>)}
-      {c.portfolio.videos.length > 0 && sec("reel", "fo-reel", <><div className="fo-head"><h2>On screen</h2><p>{c.portfolio.videos.length} video{c.portfolio.videos.length === 1 ? "" : "s"}</p></div>
+        {(c.portfolio.rate || c.portfolio.rateNote) && <div className="fo-rate"><span className="sx-tag">{L("rates")}</span><h3>{c.portfolio.rate}</h3>{c.portfolio.rateNote && <p>{c.portfolio.rateNote}</p>}</div>}</div></div>)}
+      {c.portfolio.videos.length > 0 && sec("reel", "fo-reel", <><div className="fo-head"><h2>{L("reel")}</h2><p>{c.portfolio.videos.length} video{c.portfolio.videos.length === 1 ? "" : "s"}</p></div>
         <div className="fo-vids">{c.portfolio.videos.map((v) => { const e = videoEmbed(v.url); return <div key={v.id} className="fo-vid" data-video={v.id}><div className="fo-vf">{e ? (e.kind === "iframe" ? <iframe src={e.src} title={v.title || "Video"} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> : <video src={e.src} controls preload="metadata" playsInline />) : <p className="sx-msg">This video link is not supported. Use a YouTube or Vimeo link.</p>}</div>{v.title && <h3>{v.title}</h3>}</div>; })}</div></>)}
-      {pages.includes("gallery") && c.gallery.length > 0 && sec("gallery", "fo-gal", <><div className="fo-head"><h2>Behind the work</h2></div><div className="fo-strip">{c.gallery.map((g, n) => <button key={g.id} onClick={() => setLight(n)}><Pic slot={`gallery-${g.id}`} label={g.caption} /><span>{g.caption}</span></button>)}</div></>)}
-      {pages.includes("testimonials") && c.testimonials.length > 0 && sec("reviews", "fo-rev", <><div className="fo-head"><h2>Kind words</h2></div><div className="fo-q">{c.testimonials.map((x) => <figure key={x.id}><blockquote>{`“${x.quote}”`}</blockquote><figcaption>{x.author}</figcaption></figure>)}</div></>)}
-      {sec("contact", "fo-contact", <><h2>Let&apos;s make something great together.</h2><p>Tell me what you need. I reply fast.</p>
+      {pages.includes("gallery") && c.gallery.length > 0 && sec("gallery", "fo-gal", <><div className="fo-head"><h2>{L("galH")}</h2></div><div className="fo-strip">{c.gallery.map((g, n) => <button key={g.id} onClick={() => setLight(n)}><Pic slot={`gallery-${g.id}`} label={g.caption} /><span>{g.caption}</span></button>)}</div></>)}
+      {pages.includes("testimonials") && c.testimonials.length > 0 && sec("reviews", "fo-rev", <><div className="fo-head"><h2>{L("kind")}</h2></div><div className="fo-q">{c.testimonials.map((x) => <figure key={x.id}><blockquote>{`“${x.quote}”`}</blockquote><figcaption>{x.author}</figcaption></figure>)}</div></>)}
+      {sec("contact", "fo-contact", <><h2>{L("contactH")}</h2><p>{L("contactP")}</p>
         <div className="sx-row" style={{ justifyContent: "center" }}><button className="sx-btn" onClick={() => go(act)}>{c.cta}</button>{wa && <a className="sx-btn ghost" href={wa.href} target="_blank" rel="noopener noreferrer">WhatsApp</a>}{em && <a className="sx-btn ghost" href={em.href}>{em.text}</a>}</div></>)}
     </div>;
   };

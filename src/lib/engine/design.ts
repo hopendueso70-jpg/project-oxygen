@@ -109,3 +109,6 @@ export function pickDesign(seed: string, category: string): Pick<AppConfig, "des
 
 /** Areas of the Folio home page that can have a picture background. The picture is stored in images["bg-<key>"]. */
 export const folioAreas: [string, string][] = [["hero", "Top of the home page"], ["work", "Selected work"], ["about", "About me"], ["skills", "What I do"], ["reel", "Videos"], ["gallery", "Behind the work"], ["reviews", "Kind words"], ["contact", "Contact band"]];
+
+/** Fixed words on the Folio home page. The owner can rewrite any of them; their version is saved in config.labels. */
+export const folioLabels: Record<string, string> = { avail: "Available for new projects", seeWork: "See my work", work: "Selected work", viewProject: "View project →", aboutH: "About me", skillsH: "What I do", rates: "Rates", reel: "On screen", galH: "Behind the work", kind: "Kind words", contactH: "Let's make something great together.", contactP: "Tell me what you need. I reply fast." };

@@ -78,6 +78,7 @@ const base = z.object({
   team: z.array(z.object({ id, name: text(60), role: text(60) })).max(8).default([]),
   design: design.prefault({}), brand: brand.prefault({}), contact: contact.prefault({}), seo: seo.prefault({}), analytics: analytics.prefault({}), payments: payments.prefault({}), store: store.prefault({}), portfolio: portfolio.prefault({}), legal: legal.prefault({}), orders: orders.prefault({}), trackingSheet: text(600).default(""),
   currency: text(6).default(""),
+  labels: z.record(z.string().regex(/^[a-zA-Z0-9-]{1,24}$/), z.string().max(120)).default({}).refine((r) => Object.keys(r).length <= 60, "Too many labels"),
   images: z.record(z.string().max(40), safeImage).default({}).refine((r) => Object.keys(r).length <= 800, "Too many images"),
 });
 export const appConfigSchema = z.preprocess((raw) => {

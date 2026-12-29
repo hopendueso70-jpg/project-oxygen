@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Preview } from "./Preview";
 import { newId, type AppConfig } from "@/lib/engine/config";
-import { folioAreas, paletteIds, palettes } from "@/lib/engine/design";
+import { categories, modules } from "@/lib/engine/catalog";
+import { folioAreas, folioLabels, paletteIds, palettes } from "@/lib/engine/design";
 import { contactLinks } from "@/lib/engine/links";
 import { uploadIcon, uploadImage } from "@/lib/images";
 import { libraryAdd, libraryList, type LibPic } from "@/lib/library";
@@ -13,6 +14,7 @@ import { limits } from "@/lib/pro";
 type Target = { text: string; path: string; max: number; multi: boolean };
 const SKIP = new Set(["OPTION", "STYLE", "SCRIPT", "TEXTAREA", "SELECT", "BUTTON", "A", "LABEL", "SVG", "INPUT"]);
 
+const modLabel = (c: AppConfig, m: string) => (m === "catalogue" ? categories[c.category]?.itemsLabel ?? "Browse" : modules[m as keyof typeof modules]?.label ?? m);
 function targets(c: AppConfig): Target[] {
   const t: Target[] = []; const add = (text: string | undefined, path: string, max: number, multi = false) => { const s = (text ?? "").trim(); if (s) t.push({ text: s, path, max, multi }); };
   add(c.businessName, "businessName", 120); add(c.tagline, "tagline", 160); add(c.about, "about", 1000, true); add(c.hours, "hours", 120); add(c.location, "location", 120);
@@ -23,11 +25,19 @@ function targets(c: AppConfig): Target[] {
   for (const s of c.stats) add(s.label, `stats:${s.id}:label`, 30);
   for (const g of c.gallery) add(g.caption, `gallery:${g.id}:caption`, 80);
   for (const v of c.portfolio.videos) add(v.title, `pv:${v.id}:title`, 80);
+  for (const x of c.stats) add(x.value, `stats:${x.id}:value`, 20);
+  for (const i of c.items) add(i.tag, `items:${i.id}:tag`, 30);
+  add(c.portfolio.rate, "pf:rate", 60); add(c.portfolio.rateNote, "pf:note", 160, true); for (const k of c.portfolio.skills) { add(k.name, `sk:${k.id}:name`, 60); add(k.level, `sk:${k.id}:level`, 30); }
+  for (const k of Object.keys(folioLabels)) add(c.labels[k] || folioLabels[k], `lb:${k}`, 120);
+  for (const m of c.modules) add(c.labels[`m-${m}`] || modLabel(c, m), `lb:m-${m}`, 40);
   const n = new Map<string, number>(); t.forEach((x) => n.set(x.text, (n.get(x.text) ?? 0) + 1));
   return t.filter((x) => n.get(x.text) === 1 || ["businessName", "tagline", "about", "hours", "location"].includes(x.path));
 }
 function applyText(c: AppConfig, path: string, v: string): AppConfig {
-  const [k, id, f] = path.split(":"); if (!id) return { ...c, [k]: v } as AppConfig;
+  const [k, id, f] = path.split(":");
+  if (k === "lb") { const labels = { ...c.labels }; const def = id.startsWith("m-") ? modLabel(c, id.slice(2)) : folioLabels[id]; if (v === def) delete labels[id]; else labels[id] = v; return { ...c, labels }; }
+  if (k === "pf") return { ...c, portfolio: { ...c.portfolio, [id === "rate" ? "rate" : "rateNote"]: v } };
+  if (k === "sk") return { ...c, portfolio: { ...c.portfolio, skills: c.portfolio.skills.map((x) => (x.id === id ? { ...x, [f]: v } : x)) } }; if (!id) return { ...c, [k]: v } as AppConfig;
   if (k === "pv") return { ...c, portfolio: { ...c.portfolio, videos: c.portfolio.videos.map((x) => (x.id === id ? { ...x, title: v } : x)) } };
   return { ...c, [k]: (c[k as "items"] as { id: string }[]).map((x) => (x.id === id ? { ...x, [f]: v } : x)) } as AppConfig;
 }
@@ -48,7 +58,7 @@ const CSS = `.sx-edit-wrap [data-ed]{cursor:text;border-radius:4px;outline:1px d
 .sx-edit-wrap [data-slot]:hover::before{opacity:1}.sx-edit-wrap [data-slot][data-empty]::before{content:"+ Add picture";opacity:1;background:#1d5fe0}
 .sx-edit-wrap [data-video]{position:relative}.sx-edit-wrap [data-video]::after{content:"Change video";position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(15,23,42,.35);color:#fff;font:600 14px system-ui;cursor:pointer}`;
 
-type Sheet = { k: "pic"; slot: string } | { k: "brand" } | { k: "cta" } | { k: "item"; id: string } | { k: "link"; key: string } | { k: "video"; id: string } | { k: "add" } | { k: "color" } | { k: "bgs" } | null;
+type Sheet = { k: "pic"; slot: string } | { k: "brand" } | { k: "cta" } | { k: "item"; id: string } | { k: "link"; key: string } | { k: "video"; id: string } | { k: "add" } | { k: "color" } | { k: "bgs" } | { k: "text"; path: string; max: number; label: string } | null;
 const LINK_LABEL: Record<string, string> = { whatsapp: "WhatsApp number (with country code)", phone: "Phone number", email: "Email address", catalogue: "WhatsApp catalogue link", map: "Map link", instagram: "Instagram handle or link", facebook: "Facebook page or link", tiktok: "TikTok handle or link", x: "X handle or link", linkedin: "LinkedIn link", telegram: "Telegram handle or link", youtube: "YouTube link" };
 
 export function InlinePreview({ config, onChange, isPro }: { config: AppConfig; onChange: (c: AppConfig) => void; isPro: boolean }) {
@@ -70,6 +80,7 @@ export function InlinePreview({ config, onChange, isPro }: { config: AppConfig; 
       const vid = t.closest<HTMLElement>("[data-video]"); if (vid) { stop(); sheetRef.current({ k: "video", id: vid.dataset.video! }); return; }
       if (t.closest(".sx-brand")) { stop(); sheetRef.current({ k: "brand" }); return; }
       const b = t.closest("button,a"); if (b && c.cta && (b.textContent ?? "").trim() === c.cta) { stop(); sheetRef.current({ k: "cta" }); return; }
+      const bt = t.closest<HTMLElement>(".sx-btn,.sx-chip"); if (bt && !bt.closest(".sx-nav,.sx-sheet,form")) { const x = targets(c).find((y) => y.text === (bt.textContent ?? "").trim()); if (x) { stop(); sheetRef.current({ k: "text", path: x.path, max: x.max, label: "Button text" }); return; } }
       if (t.closest(".sx-price")) { const s = t.closest("article,.sx-sheet")?.querySelector<HTMLElement>("[data-slot^='item-']")?.dataset.slot; if (s) { stop(); sheetRef.current({ k: "item", id: s.slice(5) }); return; } }
       const a = t.closest("a[href]"); if (a) { stop(); const l = contactLinks(c).find((x) => x.href === a.getAttribute("href")); if (l) sheetRef.current({ k: "link", key: l.key }); }
       else if (!t.closest("button,input,textarea,select,iframe,video,details,summary")) { const bg = t.closest<HTMLElement>("[data-bgkey]"); if (bg) { stop(); sheetRef.current({ k: "pic", slot: `bg-${bg.dataset.bgkey}` }); } }
@@ -165,6 +176,8 @@ function EditSheet({ sheet, c, set, isPro, close, openSheet }: { sheet: NonNulla
       {fileInput("logo", (src) => set({ ...c, images: { ...c.images, logo: src }, brand: { ...b, logoMode: "image" } }))}
       {b.logoMode === "text" && T("Logo letters", b.logoText, (v) => set({ ...c, brand: { ...b, logoText: v } }), 24)}
       <p className="text-sm text-muted">Logo shape, size and design are in the Edit tab.</p></>;
+  } else if (sheet.k === "text") {
+    title = sheet.label; const cur = targets(c).find((y) => y.path === sheet.path)?.text ?? ""; body = <>{T(sheet.label, cur, (v) => set(applyText(c, sheet.path, v)), sheet.max)}<p className="text-sm text-muted">This is the wording on the button.</p></>;
   } else if (sheet.k === "bgs") {
     title = "Picture backgrounds"; body = <><p className="text-sm text-muted">Pick a picture to sit behind a part of your home page, or leave it as a plain colour. Tap a part to choose its picture. You can also tap an empty space in that part of the preview.</p>
       <div className="grid gap-2">{folioAreas.map(([k, l]) => <button type="button" key={k} className="btn-2 !justify-between" onClick={() => openSheet({ k: "pic", slot: `bg-${k}` })}><span>{l}</span><span className="text-xs text-muted">{c.images[`bg-${k}`] ? "Picture set" : "Plain colour"}</span></button>)}</div></>;
