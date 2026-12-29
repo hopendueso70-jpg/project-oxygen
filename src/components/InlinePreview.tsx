@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Preview } from "./Preview";
+import { StockPicker } from "./StockPicker";
 import { newId, type AppConfig } from "@/lib/engine/config";
 import { categories, modules } from "@/lib/engine/catalog";
 import { folioAreas, folioLabels, paletteIds, palettes } from "@/lib/engine/design";
@@ -124,7 +125,7 @@ function Lib({ onPick }: { onPick: (src: string) => void }) {
 }
 
 function EditSheet({ sheet, c, set, isPro, close, openSheet }: { sheet: NonNullable<Sheet>; c: AppConfig; set: (c: AppConfig) => void; isPro: boolean; close: () => void; openSheet: (s: NonNullable<Sheet>) => void }) {
-  const [err, setErr] = useState(""); const [lib, setLib] = useState(false); const file = useRef<HTMLInputElement>(null);
+  const [err, setErr] = useState(""); const [lib, setLib] = useState(false); const [stock, setStock] = useState(false); const file = useRef<HTMLInputElement>(null);
   const [add, setAdd] = useState({ src: "", caption: "", where: "gallery", item: "" });
   const upd = <K extends "items" | "gallery" | "team">(k: K, id: string, p: object) => set({ ...c, [k]: (c[k] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...p } : x)) } as AppConfig);
   const setPic = (slot: string, src: string | null) => { const images = { ...c.images }; if (src) images[slot] = src; else delete images[slot]; set({ ...c, images }); };
@@ -151,8 +152,8 @@ function EditSheet({ sheet, c, set, isPro, close, openSheet }: { sheet: NonNulla
         else { setErr("Choose which item it belongs to."); return; }
         close();
       };
-      body = <>{add.src ? <img src={add.src} alt="" className="max-h-40 rounded-xl" /> : <div className="flex flex-wrap gap-2"><button type="button" className="btn" onClick={() => file.current?.click()}>Upload picture</button><button type="button" className="btn-2" onClick={() => setLib(!lib)}>My pictures</button></div>}
-        {fileInput("photo", (src) => setAdd({ ...add, src }))}{lib && !add.src && <Lib onPick={(src) => { setAdd({ ...add, src }); setLib(false); }} />}
+      body = <>{add.src ? <img src={add.src} alt="" className="max-h-40 rounded-xl" /> : <div className="flex flex-wrap gap-2"><button type="button" className="btn" onClick={() => file.current?.click()}>Upload picture</button><button type="button" className="btn-2" onClick={() => { setLib(!lib); setStock(false); }}>My pictures</button><button type="button" className="btn-2" onClick={() => { setStock(!stock); setLib(false); }}>Free photos</button></div>}
+        {fileInput("photo", (src) => setAdd({ ...add, src }))}{stock && !add.src && <StockPicker onPick={(src) => { setAdd({ ...add, src }); setStock(false); }} />}{lib && !add.src && <Lib onPick={(src) => { setAdd({ ...add, src }); setLib(false); }} />}
         {add.src && <button type="button" className="chip" onClick={() => setAdd({ ...add, src: "" })}>Choose a different picture</button>}
         <label className="block"><span className="mb-1 block text-sm text-muted">Show it in</span><select className="input" value={add.where} onChange={(e) => setAdd({ ...add, where: e.target.value })}><option value="gallery">Gallery</option><option value="hero">Home picture</option>{c.items.length > 0 && <option value="item">An item</option>}</select></label>
         {add.where === "item" && <label className="block"><span className="mb-1 block text-sm text-muted">Item</span><select className="input" value={add.item} onChange={(e) => setAdd({ ...add, item: e.target.value })}><option value="">Choose…</option>{c.items.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}</select></label>}
@@ -161,8 +162,8 @@ function EditSheet({ sheet, c, set, isPro, close, openSheet }: { sheet: NonNulla
     } else {
       title = slot.startsWith("bg-") ? "Section background" : slot === "hero" ? "Home picture" : slot.startsWith("item-") ? "Item picture" : slot.startsWith("gallery-") ? "Gallery picture" : "Picture";
       body = <>{cur ? <img src={cur} alt="" className="max-h-40 rounded-xl" /> : <p className="text-sm text-muted">No picture yet.</p>}
-        <div className="flex flex-wrap gap-2"><button type="button" className="btn" onClick={() => file.current?.click()}>{cur ? "Replace picture" : "Upload picture"}</button><button type="button" className="btn-2" onClick={() => setLib(!lib)}>My pictures</button>{cur && <button type="button" className="btn-2 !text-red-400" onClick={() => setPic(slot, null)}>Remove</button>}</div>
-        {fileInput("photo", (src) => setPic(slot, src))}{lib && <Lib onPick={(src) => { setPic(slot, src); setLib(false); }} />}
+        <div className="flex flex-wrap gap-2"><button type="button" className="btn" onClick={() => file.current?.click()}>{cur ? "Replace picture" : "Upload picture"}</button><button type="button" className="btn-2" onClick={() => { setLib(!lib); setStock(false); }}>My pictures</button><button type="button" className="btn-2" onClick={() => { setStock(!stock); setLib(false); }}>Free photos</button>{cur && <button type="button" className="btn-2 !text-red-400" onClick={() => setPic(slot, null)}>Remove</button>}</div>
+        {fileInput("photo", (src) => setPic(slot, src))}{lib && <Lib onPick={(src) => { setPic(slot, src); setLib(false); }} />}{stock && <StockPicker onPick={(src) => { setPic(slot, src); setStock(false); }} />}
         {slot.startsWith("bg-") && <label className="block"><span className="mb-1 block text-sm text-muted">Picture darkness (keeps the words easy to read): {c.design.bgDim}%</span><input type="range" min={0} max={90} step={5} className="w-full" value={c.design.bgDim} onChange={(e) => set({ ...c, design: { ...c.design, bgDim: Number(e.target.value) } })} /></label>}{g && T("Caption", g.caption, (v) => upd("gallery", g.id, { caption: v }), 80)}{slot.startsWith("item-") && itemFields(slot.slice(5))}
         {tm && <>{T("Name", tm.name, (v) => upd("team", tm.id, { name: v }), 60)}{T("Role", tm.role, (v) => upd("team", tm.id, { role: v }), 60)}</>}</>;
     }

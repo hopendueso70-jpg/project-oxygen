@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://toojsiwhayzmiqhdvnyl.supabase.co";
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || "sb_publishable_Yk4c5FWTqB3wlPvhvp_mSw_S_mAqqBB";
 
+export const SUPABASE_URL = URL; export const SUPABASE_KEY = KEY;
 let client: SupabaseClient | null = null;
 export function cloud(): SupabaseClient {
   return (client ??= createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }));
