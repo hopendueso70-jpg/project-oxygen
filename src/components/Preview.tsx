@@ -152,6 +152,11 @@ export function Preview({ config: c, mode = "preview", onSubmit }: { config: App
     return () => io.disconnect();
   });
   const [page, setPage] = useState<Page>("home");
+  // A link such as your-site.com/#privacy opens that page directly (Google Play asks for a privacy policy address).
+  useEffect(() => {
+    const go = () => { const h = location.hash.replace("#", ""); if (h === "privacy" || h === "terms" || h === "refund") setPage(h); };
+    go(); addEventListener("hashchange", go); return () => removeEventListener("hashchange", go);
+  }, []);
   const [q, setQ] = useState(""); const [tag, setTag] = useState(""); const [sort, setSort] = useState("");
   const [cmp, setCmp] = useState<string[]>([]); const [cart, setCart] = useState<Record<string, number>>({});
   const [detail, setDetail] = useState<string>(""); const [light, setLight] = useState(-1); const [showCmp, setShowCmp] = useState(false);

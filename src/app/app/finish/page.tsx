@@ -9,6 +9,7 @@ import { buildDropPackage, buildProject, downloadZip, type ExportResult } from "
 import { track } from "@/lib/analytics";
 import { confetti } from "@/components/Confetti";
 import { makeShareCard } from "@/lib/shareCard";
+import { buildPlayKit } from "@/lib/export/pwa";
 import { store, type App, type Steps } from "@/lib/store";
 
 const CHECKS: [string, string][] = [
@@ -25,29 +26,36 @@ function Finish({ app }: { app: App }) {
   const [url, setUrl] = useState(app.liveUrl ?? "");
   const [pkg, setPkg] = useState<ExportResult | null>(null); const [dropBusy, setDropBusy] = useState(false);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [msg, setMsg] = useState("");
-  const [saveErr, setSaveErr] = useState("");
+  const [saveErr, setSaveErr] = useState(""); const [pwa, setPwa] = useState(true); const [kitBusy, setKitBusy] = useState(false);
   const acc = useAccount(); const proUsed = proFeaturesUsed(app.config);
   // Free accounts download the free version of the design. Pro accounts download everything they chose.
   const outCfg = acc.plan.pro ? app.config : withoutPro(app.config);
+  const wantPwa = acc.plan.pro && pwa;
   const done = CHECKS.filter(([k]) => steps[k]).length;
 
   async function persist(next: Steps, u = url) { setSteps(next); setSaveErr(""); try { await store.saveDelivery(app.id, next, u.trim()); } catch (e) { setSaveErr((e as Error).message); } }
   const toggle = (k: string) => persist({ ...steps, [k]: !steps[k] });
   useEffect(() => { if (!app.delivery.completed) store.saveDelivery(app.id, { ...app.delivery, completed: true }, app.liveUrl ?? "").catch(() => {}); /* eslint-disable-next-line */ }, []);
   useEffect(() => { track("finish_opened"); }, []);
-  useEffect(() => { buildProject(outCfg).then(setPkg).catch(() => {}); /* eslint-disable-next-line */ }, [app.config, acc.plan.pro]);
+  useEffect(() => { buildProject(outCfg, fetch, { pwa: wantPwa }).then(setPkg).catch(() => {}); /* eslint-disable-next-line */ }, [app.config, acc.plan.pro, pwa]);
 
   async function download() {
     setBusy(true); setError(""); setMsg("");
-    try { const r = pkg ?? (await buildProject(outCfg)); setPkg(r); downloadZip(r); track("source_downloaded"); if (!steps.downloaded) confetti(); setMsg(`Downloaded ${r.zipName}. Check your Downloads folder. Your site is ready to go live!`); await persist({ ...steps, downloaded: true }); }
+    try { const r = pkg ?? (await buildProject(outCfg, fetch, { pwa: wantPwa })); setPkg(r); downloadZip(r); track("source_downloaded"); if (!steps.downloaded) confetti(); setMsg(`Downloaded ${r.zipName}. Check your Downloads folder. Your site is ready to go live!`); await persist({ ...steps, downloaded: true }); }
     catch (e) { setError("The source code could not be prepared: " + (e as Error).message); }
     setBusy(false);
   }
   async function downloadDrop() {
     setDropBusy(true); setError(""); setMsg("");
-    try { const r = await buildDropPackage(outCfg); downloadZip(r); track("drop_package_downloaded"); if (!steps.downloaded) confetti(); setMsg(`Downloaded ${r.zipName}. Your site is ready to go live! Extract it, then drag the extracted folder onto your host (Step 2).`); await persist({ ...steps, downloaded: true }); }
+    try { const r = await buildDropPackage(outCfg, fetch, { pwa: wantPwa }); downloadZip(r); track("drop_package_downloaded"); if (!steps.downloaded) confetti(); setMsg(`Downloaded ${r.zipName}. Your site is ready to go live! Extract it, then drag the extracted folder onto your host (Step 2).`); await persist({ ...steps, downloaded: true }); }
     catch (e) { setError("The website folder could not be prepared: " + (e as Error).message); }
     setDropBusy(false);
+  }
+  async function downloadKit() {
+    setKitBusy(true); setError(""); setMsg("");
+    try { const r = await buildPlayKit(outCfg, { url: url.trim() || app.liveUrl || outCfg.seo.siteUrl, accountName: "" }); downloadZip({ files: r.files, notes: r.notes, zipName: r.zipName }); track("play_kit_downloaded"); setMsg(`Downloaded ${r.zipName}. Open README-FIRST.txt inside it for the steps.`); }
+    catch (e) { setError((e as Error).message); }
+    setKitBusy(false);
   }
   async function saveUrl() {
     setError(""); setMsg(""); const v = url.trim();
@@ -85,6 +93,18 @@ function Finish({ app }: { app: App }) {
       <div className="mt-3 rounded-xl border border-line p-4"><b>Share card</b><p className="mt-1 text-sm text-muted">A ready-made picture with your name, headline and look, to post on WhatsApp, Instagram or TikTok.</p><button className="btn-2 mt-3 w-full sm:w-auto" onClick={shareCard}>🖼 Make my share card</button></div>
       <details className="mt-4 text-sm"><summary className="min-h-11 cursor-pointer py-2 text-accent">View source package contents{tree.length ? ` (${tree.length} files)` : ""}</summary>
         <ul className="mt-1 max-h-64 overflow-auto rounded-xl border border-line p-3 font-mono text-xs leading-6 text-muted">{tree.map((f) => <li key={f.path} className="break-all">{f.path}</li>)}{!tree.length && <li>Preparing…</li>}</ul></details>
+    </section>
+
+    <section className="card mt-4">
+      <p className="font-mono text-xs uppercase tracking-wider text-accent">Pro</p>
+      <h2 className="mt-1 text-xl font-semibold tracking-tight">Phone app and Google Play</h2>
+      {acc.plan.pro ? <>
+        <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-5 accent-[var(--accent)]" checked={pwa} onChange={(e) => setPwa(e.target.checked)} /><span><b>Make my site installable as a phone app</b><br /><span className="text-muted">Adds an app icon, full-screen opening and offline support to the downloads above. Visitors can add it to their home screen.</span></span></label>
+        <div className="mt-3 rounded-xl border border-line p-4"><b>Google Play launch kit</b>
+          <p className="mt-1 text-sm text-muted">A ZIP with your store text, icons, a feature graphic, a ready config and step-by-step instructions. Oxygen does not build or upload the Android file: Google needs it signed and uploaded from your own Play Console account. You need your site online first (save its address in Step 3) and the option above switched on.</p>
+          <button className="btn-2 mt-3 w-full sm:w-auto" disabled={kitBusy || !(url.trim() || app.liveUrl || outCfg.seo.siteUrl)} onClick={downloadKit}>{kitBusy ? "Preparing…" : "⬇ Download Google Play launch kit"}</button>
+          {!(url.trim() || app.liveUrl || outCfg.seo.siteUrl) && <p className="mt-2 text-xs text-muted">Save your live website address in Step 3 to unlock this.</p>}</div>
+      </> : <p className="mt-2 text-sm text-muted">Turn your website into an installable phone app and get a Google Play launch kit. This is part of Pro. <Link className="text-accent underline" href="/app/pro">See Pro</Link></p>}
     </section>
 
     <Section n="Step 2" title="Put it online: drag and drop">

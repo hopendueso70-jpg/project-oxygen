@@ -4,6 +4,9 @@ import { analyticsSnippet, safeUrl } from "@/lib/engine/links";
 import { autoFaviconSvg, renderIconPng } from "@/lib/logo";
 import type { AppConfig } from "@/lib/engine/config";
 import { COPIED, OWN } from "./template.generated";
+import { pwaFiles } from "./pwa";
+
+export type ExportOptions = { pwa?: boolean };
 
 export type ExportFile = { path: string; bytes: Uint8Array; note?: string };
 export type ExportResult = { files: ExportFile[]; notes: string[]; zipName: string; vars?: Record<string, string> };
@@ -23,7 +26,7 @@ const b64 = (s: string) => Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0));
 const fill = (s: string, v: Record<string, string>) => Object.entries(v).reduce((a, [k, x]) => a.split(k).join(x), s);
 
 /** Builds the complete project in memory. Contains no secrets: only the site content the user created. */
-export async function buildProject(config: AppConfig, fetcher: typeof fetch = fetch): Promise<ExportResult> {
+export async function buildProject(config: AppConfig, fetcher: typeof fetch = fetch, opts: ExportOptions = {}): Promise<ExportResult> {
   const notes: string[] = [];
   const name = slug(config.businessName);
   const t = resolveTheme(config);
@@ -56,7 +59,9 @@ export async function buildProject(config: AppConfig, fetcher: typeof fetch = fe
   const fav = config.brand.favicon;
   const png = fav === "upload" ? await renderIconPng(config, 512, "favicon") : fav === "logo" ? await renderIconPng(config, 512, "logo") : null;
   let icons = `<link rel="icon" type="image/svg+xml" href="/favicon.svg" />`;
-  if (png) {
+  if (opts.pwa) {
+    const p = await pwaFiles(config); for (const [f, d] of p.files) put(f, d); icons = p.head;
+  } else if (png) {
     const sizes: [string, number][] = [["favicon-32.png", 32], ["apple-touch-icon.png", 180], ["icon-192.png", 192], ["icon-512.png", 512]];
     for (const [f, n] of sizes) { const b = n === 512 ? png : await renderIconPng(config, n, fav === "upload" ? "favicon" : "logo"); if (b) put(`public/${f}`, b); }
     icons = `<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />\n    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />\n    <link rel="manifest" href="/manifest.webmanifest" />`;
@@ -109,8 +114,8 @@ To change anything later, edit it in Oxygen, download this folder again and uplo
 ${notes.length ? "\nBefore you share the site:\n" + notes.map((n) => "- " + n).join("\n") + "\n" : ""}`;
 
 /** The finished website as a folder: nothing to install or build. Drag it onto Netlify Drop, Cloudflare Pages and similar hosts. */
-export async function buildDropPackage(config: AppConfig, fetcher: typeof fetch = fetch): Promise<ExportResult> {
-  const proj = await buildProject(config, fetcher); const v = proj.vars ?? {};
+export async function buildDropPackage(config: AppConfig, fetcher: typeof fetch = fetch, opts: ExportOptions = {}): Promise<ExportResult> {
+  const proj = await buildProject(config, fetcher, opts); const v = proj.vars ?? {};
   const mr = await fetcher("/drop-template/manifest.json"); if (!mr.ok) throw new Error("The website template could not be loaded. Check your internet connection and try again.");
   const list: string[] = await mr.json(); const out: ExportFile[] = [];
   for (const f of list) {

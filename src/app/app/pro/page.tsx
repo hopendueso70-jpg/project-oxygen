@@ -8,6 +8,7 @@ const included = [
   "Drop-down menu header, scenes, Pro looks and motion effects",
   "Order system: save orders, give customers an order number, track status",
   "Store extras: delivery partner, pay on delivery, bank accounts, share link, dietary tags",
+  "Phone app: installable website plus a Google Play launch kit",
   "Portfolio page with skills and videos",
   "Cloud save across devices, notepad and favourite looks",
   "Up to 500 items and 250 gallery pictures",
