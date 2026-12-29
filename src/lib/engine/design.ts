@@ -45,8 +45,8 @@ export const homeSections = ["stats", "explore", "items", "gallery", "reviews", 
 export const proSections = ["ticker", "cta"] as const;
 export const allSections = [...homeSections, ...proSections] as const;
 export type HomeSection = (typeof allSections)[number];
-export const siteLayouts = ["classic", "summit", "orbit"] as const;
-export const siteLayoutLabels: Record<(typeof siteLayouts)[number], string> = { classic: "Classic", summit: "Summit (full-screen enterprise)", orbit: "Orbit (3D floating motion)" };
+export const siteLayouts = ["classic", "summit", "orbit", "folio"] as const;
+export const siteLayoutLabels: Record<(typeof siteLayouts)[number], string> = { classic: "Classic", summit: "Summit (full-screen enterprise)", orbit: "Orbit (3D floating motion)", folio: "Folio (portfolio, big type and picture backgrounds)" };
 export const sceneIds = ["studio", "aurora", "sunset", "midnight", "mint"] as const;
 export const sceneLabels: Record<(typeof sceneIds)[number], string> = { studio: "Studio light", aurora: "Aurora", sunset: "Sunset", midnight: "Midnight spotlight", mint: "Fresh mint" };
 export const modelKinds = ["auto", "cutout", "jar", "bottle", "box", "shoe"] as const;
@@ -102,7 +102,10 @@ export function pickDesign(seed: string, category: string): Pick<AppConfig, "des
     design: {
       palette, font, radius: pick(["sharp", "soft", "round"] as const, h >>> 7), density: pick(["cozy", "cozy", "airy", "compact"] as const, h >>> 9),
       items: pick(pool.items, h >>> 11), gallery: pick(galleryLayouts, h >>> 13), reviews: pick(reviewLayouts, h >>> 15), faq: pick(faqLayouts, h >>> 17),
-      header: category === "orbit-showcase" ? "dropdown" : pick(["bar", "light", "centered"] as const, h >>> 19), order: [...homeSections], look: "", motion: "off", heroDim: 72, scene: category === "orbit-showcase" ? pick(["studio", "aurora", "sunset", "midnight", "mint"] as const, h >>> 21) : "studio", menuSide: "right", layout: category === "enterprise-summit" ? "summit" : category === "orbit-showcase" ? "orbit" : "classic",
+      header: category === "orbit-showcase" ? "dropdown" : pick(["bar", "light", "centered"] as const, h >>> 19), order: [...homeSections], look: "", motion: "off", heroDim: 72, bgDim: 55, scene: category === "orbit-showcase" ? pick(["studio", "aurora", "sunset", "midnight", "mint"] as const, h >>> 21) : "studio", menuSide: "right", layout: category === "enterprise-summit" ? "summit" : category === "orbit-showcase" ? "orbit" : category === "digital-portfolio" ? "folio" : "classic",
     },
   };
 }
+
+/** Areas of the Folio home page that can have a picture background. The picture is stored in images["bg-<key>"]. */
+export const folioAreas: [string, string][] = [["hero", "Top of the home page"], ["work", "Selected work"], ["about", "About me"], ["skills", "What I do"], ["reel", "Videos"], ["gallery", "Behind the work"], ["reviews", "Kind words"], ["contact", "Contact band"]];

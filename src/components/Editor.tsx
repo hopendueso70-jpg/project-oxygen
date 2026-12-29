@@ -80,7 +80,7 @@ export function Editor({ value: c, onChange }: Props) {
 
       <Section title="3D products and scene (Pro)" hint="Orbit layout: turn products into 3D, pick the background"><Model3DPanel c={c} set={set} setImage={setImage} /></Section>
 
-      <Section title="Terms, privacy and refund pages" hint="Upload a PDF or type it"><LegalPanel c={c} set={set} setImage={setImage} /></Section>
+      <Section title="Terms, privacy, refund and copyright" hint="Upload a PDF or type it; copyright line on or off"><LegalPanel c={c} set={set} setImage={setImage} /></Section>
 
       <Section title="Home page sections" hint="Choose and reorder what appears"><OrderPanel c={c} set={set} setImage={setImage} /></Section>
 

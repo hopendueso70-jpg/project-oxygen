@@ -6,7 +6,7 @@ import { newId, type AppConfig } from "@/lib/engine/config";
 import { useAccount } from "@/lib/cloud";
 import { isUploadedVideo, MAX_VIDEOS, MAX_VIDEO_MB, removeVideoFile, uploadVideo } from "@/lib/sync";
 import { addNote, applyPreset, listNotes, lookPreset, type Note } from "@/lib/notes";
-import { siteLayoutLabels, siteLayouts, currencies, fontPairs, lookLabels, looks, motionLabels, motionLevels, proSections, galleryLabels, galleryLayouts, headerLabels, headerStyles, heroLabels, heroLayouts, homeSectionLabels, homeSections, itemLabels, itemLayouts, palettes, resolveTheme } from "@/lib/engine/design";
+import { siteLayoutLabels, siteLayouts, folioAreas, currencies, fontPairs, lookLabels, looks, motionLabels, motionLevels, proSections, galleryLabels, galleryLayouts, headerLabels, headerStyles, heroLabels, heroLayouts, homeSectionLabels, homeSections, itemLabels, itemLayouts, palettes, resolveTheme } from "@/lib/engine/design";
 import { analyticsSnippet, contactLinks, paypalId, paystackKey, trackingUrl } from "@/lib/engine/links";
 import { Stage3D } from "./Stage3D";
 import { stageItems } from "@/lib/engine/three/items";
@@ -38,7 +38,7 @@ function PresetBar({ c, set }: P) {
     {msg && <p role="status" className="text-muted">{msg}</p>}</div>);
 }
 
-export function LookPanel({ c, set }: P) {
+export function LookPanel({ c, set, setImage }: P) {
   const isPro = useAccount().plan.pro; const d = c.design; const up = (p: Partial<AppConfig["design"]>) => set({ design: { ...d, ...p } });
   return (<>
     {isPro && <PresetBar c={c} set={set} setImage={undefined as never} />}
@@ -59,7 +59,11 @@ export function LookPanel({ c, set }: P) {
     <Chips label="Gallery" value={d.gallery} options={galleryLayouts} labels={galleryLabels} onPick={(gallery) => up({ gallery })} />
     <Chips label="Reviews" value={d.reviews} options={["cards", "spotlight"] as const} labels={{ cards: "Cards", spotlight: "Spotlight" }} onPick={(reviews) => up({ reviews })} />
     <Chips label="Questions" value={d.faq} options={["list", "columns"] as const} labels={{ list: "One column", columns: "Two columns" }} onPick={(faq) => up({ faq })} />
-    <Chips label="Website layout" value={d.layout} options={siteLayouts} labels={siteLayoutLabels} pro={["summit", "orbit"]} isPro={isPro} onPick={(layout) => up({ layout })} />
+    <Chips label="Website layout" value={d.layout} options={siteLayouts} labels={siteLayoutLabels} pro={["summit", "orbit", "folio"]} isPro={isPro} onPick={(layout) => up({ layout })} />
+    {d.layout === "folio" && <div className="rounded-xl border border-line p-3"><b className="text-sm">Picture backgrounds</b>
+      <p className="mb-2 mt-1 text-xs text-muted">Put a picture behind any part of your home page instead of a plain colour. Leave a part empty to keep the colour.</p>
+      <div className="grid gap-3">{folioAreas.map(([k, l]) => <div key={k} className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm">{l}</span><Upload label={c.images[`bg-${k}`] ? "Replace" : "Add picture"} has={!!c.images[`bg-${k}`]} onFile={async (f) => setImage(`bg-${k}`, await uploadImage(f))} onClear={() => setImage(`bg-${k}`, null)} /></div>)}</div>
+      <div className="mt-3"><Range label="Picture darkness (so the words stay easy to read)" value={d.bgDim} min={0} max={90} step={5} onChange={(bgDim) => up({ bgDim })} /></div></div>}
     {d.layout === "orbit" && <p className="text-xs text-muted">Orbit floats your item pictures. It looks best with pictures that have no background (transparent PNG) and 3 to 6 items.</p>}
     <Chips label="Pro look" value={d.look} options={looks} labels={lookLabels} pro={["glass", "brutal", "aurora", "luxe"]} isPro={isPro} onPick={(look) => up({ look })} />
     <Chips label="Motion effects" value={d.motion} options={motionLevels} labels={motionLabels} pro={["subtle", "lively"]} isPro={isPro} onPick={(motion) => up({ motion })} />
@@ -299,6 +303,7 @@ export function LegalPanel({ c, set }: P) {
   }
   const docs = [["terms", "Terms", null], ["privacy", "Privacy policy", () => starterPrivacy(c.businessName, c.contactEmail)], ["refund", "Refund policy", () => starterRefund(c.businessName)]] as const;
   return (<>
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-line p-3 text-sm"><input type="checkbox" className="mt-0.5 size-5 accent-[var(--accent)]" checked={lg.copyright} onChange={(e) => set({ legal: { ...lg, copyright: e.target.checked } })} /><span><b>Show the copyright line in the footer</b><br /><span className="text-muted">For example: © {new Date().getFullYear()} {c.businessName}. All rights reserved. Switch it off if you do not want it.</span></span></label>
     <p className="rounded-xl border border-line p-3 text-sm text-muted">Add your own Terms, Privacy and Refund policy by uploading a PDF, typing the text, or both. They are free for everyone. Each one you add appears in the menu and footer of your site. The business is responsible for what these say.</p>
     {docs.map(([k, title, mk]) => { const pdf = lg[`${k}Pdf` as "termsPdf"]; return <div key={k} className="space-y-2"><span className="block text-sm font-medium">{title}</span>
       <div className="flex flex-wrap items-center gap-2"><label className="chip cursor-pointer">{pdf ? "Replace PDF" : "Upload PDF"}<input type="file" accept="application/pdf" className="sr-only" onChange={(e) => { void pickPdf(k, e.target.files?.[0]); e.target.value = ""; }} /></label>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Preview } from "./Preview";
 import { newId, type AppConfig } from "@/lib/engine/config";
-import { paletteIds, palettes } from "@/lib/engine/design";
+import { folioAreas, paletteIds, palettes } from "@/lib/engine/design";
 import { contactLinks } from "@/lib/engine/links";
 import { uploadIcon, uploadImage } from "@/lib/images";
 import { libraryAdd, libraryList, type LibPic } from "@/lib/library";
@@ -48,7 +48,7 @@ const CSS = `.sx-edit-wrap [data-ed]{cursor:text;border-radius:4px;outline:1px d
 .sx-edit-wrap [data-slot]:hover::before{opacity:1}.sx-edit-wrap [data-slot][data-empty]::before{content:"+ Add picture";opacity:1;background:#1d5fe0}
 .sx-edit-wrap [data-video]{position:relative}.sx-edit-wrap [data-video]::after{content:"Change video";position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(15,23,42,.35);color:#fff;font:600 14px system-ui;cursor:pointer}`;
 
-type Sheet = { k: "pic"; slot: string } | { k: "brand" } | { k: "cta" } | { k: "item"; id: string } | { k: "link"; key: string } | { k: "video"; id: string } | { k: "add" } | { k: "color" } | null;
+type Sheet = { k: "pic"; slot: string } | { k: "brand" } | { k: "cta" } | { k: "item"; id: string } | { k: "link"; key: string } | { k: "video"; id: string } | { k: "add" } | { k: "color" } | { k: "bgs" } | null;
 const LINK_LABEL: Record<string, string> = { whatsapp: "WhatsApp number (with country code)", phone: "Phone number", email: "Email address", catalogue: "WhatsApp catalogue link", map: "Map link", instagram: "Instagram handle or link", facebook: "Facebook page or link", tiktok: "TikTok handle or link", x: "X handle or link", linkedin: "LinkedIn link", telegram: "Telegram handle or link", youtube: "YouTube link" };
 
 export function InlinePreview({ config, onChange, isPro }: { config: AppConfig; onChange: (c: AppConfig) => void; isPro: boolean }) {
@@ -72,6 +72,7 @@ export function InlinePreview({ config, onChange, isPro }: { config: AppConfig; 
       const b = t.closest("button,a"); if (b && c.cta && (b.textContent ?? "").trim() === c.cta) { stop(); sheetRef.current({ k: "cta" }); return; }
       if (t.closest(".sx-price")) { const s = t.closest("article,.sx-sheet")?.querySelector<HTMLElement>("[data-slot^='item-']")?.dataset.slot; if (s) { stop(); sheetRef.current({ k: "item", id: s.slice(5) }); return; } }
       const a = t.closest("a[href]"); if (a) { stop(); const l = contactLinks(c).find((x) => x.href === a.getAttribute("href")); if (l) sheetRef.current({ k: "link", key: l.key }); }
+      else if (!t.closest("button,input,textarea,select,iframe,video,details,summary")) { const bg = t.closest<HTMLElement>("[data-bgkey]"); if (bg) { stop(); sheetRef.current({ k: "pic", slot: `bg-${bg.dataset.bgkey}` }); } }
     };
     const focusin = (e: FocusEvent) => { const el = ed(e); if (el) el.dataset.orig = el.textContent ?? ""; };
     const focusout = (e: FocusEvent) => {
@@ -96,9 +97,10 @@ export function InlinePreview({ config, onChange, isPro }: { config: AppConfig; 
       <button type="button" className="chip" onClick={() => setSheet({ k: "pic", slot: "hero" })}>Home picture</button>
       <button type="button" className="chip" onClick={() => setSheet({ k: "brand" })}>Logo</button>
       <button type="button" className="chip" onClick={() => setSheet({ k: "color" })}>Colour</button>
+      {config.design.layout === "folio" && <button type="button" className="chip" onClick={() => setSheet({ k: "bgs" })}>Backgrounds</button>}
     </div>
     <div ref={wrap} className="sx-edit-wrap"><Preview config={config} /></div>
-    {sheet && typeof document !== "undefined" && createPortal(<EditSheet key={JSON.stringify(sheet)} sheet={sheet} c={config} set={(c) => emit.current(c)} isPro={isPro} close={() => setSheet(null)} />, document.body)}
+    {sheet && typeof document !== "undefined" && createPortal(<EditSheet key={JSON.stringify(sheet)} sheet={sheet} c={config} set={(c) => emit.current(c)} isPro={isPro} close={() => setSheet(null)} openSheet={(s) => setSheet(s)} />, document.body)}
   </>);
 }
 
@@ -110,7 +112,7 @@ function Lib({ onPick }: { onPick: (src: string) => void }) {
   return <div className="grid max-h-56 grid-cols-3 gap-2 overflow-auto sm:grid-cols-4">{pics.map((p) => <button key={p.id} type="button" className="aspect-square overflow-hidden rounded-xl border border-line" onClick={() => onPick(p.src)} aria-label="Use this picture"><img src={p.src} alt="" className="size-full object-cover" /></button>)}</div>;
 }
 
-function EditSheet({ sheet, c, set, isPro, close }: { sheet: NonNullable<Sheet>; c: AppConfig; set: (c: AppConfig) => void; isPro: boolean; close: () => void }) {
+function EditSheet({ sheet, c, set, isPro, close, openSheet }: { sheet: NonNullable<Sheet>; c: AppConfig; set: (c: AppConfig) => void; isPro: boolean; close: () => void; openSheet: (s: NonNullable<Sheet>) => void }) {
   const [err, setErr] = useState(""); const [lib, setLib] = useState(false); const file = useRef<HTMLInputElement>(null);
   const [add, setAdd] = useState({ src: "", caption: "", where: "gallery", item: "" });
   const upd = <K extends "items" | "gallery" | "team">(k: K, id: string, p: object) => set({ ...c, [k]: (c[k] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...p } : x)) } as AppConfig);
@@ -146,11 +148,11 @@ function EditSheet({ sheet, c, set, isPro, close }: { sheet: NonNullable<Sheet>;
         {add.where === "gallery" && T("Caption (optional)", add.caption, (v) => setAdd({ ...add, caption: v }), 80)}
         <button type="button" className="btn w-full" onClick={save}>Add picture</button></>;
     } else {
-      title = slot === "hero" ? "Home picture" : slot.startsWith("item-") ? "Item picture" : slot.startsWith("gallery-") ? "Gallery picture" : "Picture";
+      title = slot.startsWith("bg-") ? "Section background" : slot === "hero" ? "Home picture" : slot.startsWith("item-") ? "Item picture" : slot.startsWith("gallery-") ? "Gallery picture" : "Picture";
       body = <>{cur ? <img src={cur} alt="" className="max-h-40 rounded-xl" /> : <p className="text-sm text-muted">No picture yet.</p>}
         <div className="flex flex-wrap gap-2"><button type="button" className="btn" onClick={() => file.current?.click()}>{cur ? "Replace picture" : "Upload picture"}</button><button type="button" className="btn-2" onClick={() => setLib(!lib)}>My pictures</button>{cur && <button type="button" className="btn-2 !text-red-400" onClick={() => setPic(slot, null)}>Remove</button>}</div>
         {fileInput("photo", (src) => setPic(slot, src))}{lib && <Lib onPick={(src) => { setPic(slot, src); setLib(false); }} />}
-        {g && T("Caption", g.caption, (v) => upd("gallery", g.id, { caption: v }), 80)}{slot.startsWith("item-") && itemFields(slot.slice(5))}
+        {slot.startsWith("bg-") && <label className="block"><span className="mb-1 block text-sm text-muted">Picture darkness (keeps the words easy to read): {c.design.bgDim}%</span><input type="range" min={0} max={90} step={5} className="w-full" value={c.design.bgDim} onChange={(e) => set({ ...c, design: { ...c.design, bgDim: Number(e.target.value) } })} /></label>}{g && T("Caption", g.caption, (v) => upd("gallery", g.id, { caption: v }), 80)}{slot.startsWith("item-") && itemFields(slot.slice(5))}
         {tm && <>{T("Name", tm.name, (v) => upd("team", tm.id, { name: v }), 60)}{T("Role", tm.role, (v) => upd("team", tm.id, { role: v }), 60)}</>}</>;
     }
   } else if (sheet.k === "item") { title = "Item details"; body = itemFields(sheet.id); }
@@ -163,6 +165,9 @@ function EditSheet({ sheet, c, set, isPro, close }: { sheet: NonNullable<Sheet>;
       {fileInput("logo", (src) => set({ ...c, images: { ...c.images, logo: src }, brand: { ...b, logoMode: "image" } }))}
       {b.logoMode === "text" && T("Logo letters", b.logoText, (v) => set({ ...c, brand: { ...b, logoText: v } }), 24)}
       <p className="text-sm text-muted">Logo shape, size and design are in the Edit tab.</p></>;
+  } else if (sheet.k === "bgs") {
+    title = "Picture backgrounds"; body = <><p className="text-sm text-muted">Pick a picture to sit behind a part of your home page, or leave it as a plain colour. Tap a part to choose its picture. You can also tap an empty space in that part of the preview.</p>
+      <div className="grid gap-2">{folioAreas.map(([k, l]) => <button type="button" key={k} className="btn-2 !justify-between" onClick={() => openSheet({ k: "pic", slot: `bg-${k}` })}><span>{l}</span><span className="text-xs text-muted">{c.images[`bg-${k}`] ? "Picture set" : "Plain colour"}</span></button>)}</div></>;
   } else if (sheet.k === "color") {
     title = "Brand colour";
     body = <><div className="flex items-center gap-3"><input type="color" aria-label="Brand colour" className="size-12 cursor-pointer rounded-lg border border-line bg-transparent" value={c.brandColor} onChange={(e) => set({ ...c, brandColor: e.target.value })} /><span className="text-sm text-muted">{c.brandColor}</span></div>

@@ -16,7 +16,7 @@ export function proFeaturesUsed(c: AppConfig): string[] {
   if (c.gallery.length > 20) out.push("more than 20 gallery pictures");
   if (c.modules.includes("portfolio")) out.push("the portfolio page");
   if (c.orders.enabled) out.push("the order system");
-  if (c.design.layout !== "classic") out.push(c.design.layout === "summit" ? "the Summit layout" : "the Orbit layout");
+  if (c.design.layout !== "classic") out.push(c.design.layout === "summit" ? "the Summit layout" : c.design.layout === "folio" ? "the Folio layout" : "the Orbit layout");
   const st = c.store;
   if (st.shareLink) out.push("Share store link");
   if (st.payOnDelivery) out.push("Pay on delivery");
