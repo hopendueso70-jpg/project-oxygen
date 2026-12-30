@@ -47,6 +47,10 @@ export const allSections = [...homeSections, ...proSections] as const;
 export type HomeSection = (typeof allSections)[number];
 export const siteLayouts = ["classic", "summit", "orbit", "folio"] as const;
 export const siteLayoutLabels: Record<(typeof siteLayouts)[number], string> = { classic: "Classic", summit: "Summit (full-screen enterprise)", orbit: "Orbit (3D floating motion)", folio: "Folio (portfolio, big type and picture backgrounds)" };
+/** Build styles: different looks for the same website type. The first one of each list is the default and is stored as "". */
+export const buildStyles: Record<string, { id: "" | "blueprint"; label: string }[]> = {
+  folio: [{ id: "", label: "Folio (big type)" }, { id: "blueprint", label: "Blueprint (technical, mono labels)" }],
+};
 export const sceneIds = ["studio", "aurora", "sunset", "midnight", "mint"] as const;
 export const sceneLabels: Record<(typeof sceneIds)[number], string> = { studio: "Studio light", aurora: "Aurora", sunset: "Sunset", midnight: "Midnight spotlight", mint: "Fresh mint" };
 export const modelKinds = ["auto", "cutout", "jar", "bottle", "box", "shoe"] as const;
@@ -102,7 +106,7 @@ export function pickDesign(seed: string, category: string): Pick<AppConfig, "des
     design: {
       palette, font, radius: pick(["sharp", "soft", "round"] as const, h >>> 7), density: pick(["cozy", "cozy", "airy", "compact"] as const, h >>> 9),
       items: pick(pool.items, h >>> 11), gallery: pick(galleryLayouts, h >>> 13), reviews: pick(reviewLayouts, h >>> 15), faq: pick(faqLayouts, h >>> 17),
-      header: category === "orbit-showcase" ? "dropdown" : pick(["bar", "light", "centered"] as const, h >>> 19), order: [...homeSections], look: "", motion: "off", heroDim: 72, bgDim: 55, scene: category === "orbit-showcase" ? pick(["studio", "aurora", "sunset", "midnight", "mint"] as const, h >>> 21) : "studio", menuSide: "right", layout: category === "enterprise-summit" ? "summit" : category === "orbit-showcase" ? "orbit" : category === "digital-portfolio" ? "folio" : "classic",
+      header: category === "orbit-showcase" ? "dropdown" : pick(["bar", "light", "centered"] as const, h >>> 19), order: [...homeSections], look: "", motion: "off", heroDim: 72, bgDim: 55, build: "", scene: category === "orbit-showcase" ? pick(["studio", "aurora", "sunset", "midnight", "mint"] as const, h >>> 21) : "studio", menuSide: "right", layout: category === "enterprise-summit" ? "summit" : category === "orbit-showcase" ? "orbit" : category === "digital-portfolio" ? "folio" : "classic",
     },
   };
 }
@@ -111,4 +115,15 @@ export function pickDesign(seed: string, category: string): Pick<AppConfig, "des
 export const folioAreas: [string, string][] = [["hero", "Top of the home page"], ["work", "Selected work"], ["about", "About me"], ["skills", "What I do"], ["reel", "Videos"], ["gallery", "Behind the work"], ["reviews", "Kind words"], ["contact", "Contact band"]];
 
 /** Fixed words on the Folio home page. The owner can rewrite any of them; their version is saved in config.labels. */
-export const folioLabels: Record<string, string> = { avail: "Available for new projects", seeWork: "See my work", work: "Selected work", viewProject: "View project →", aboutH: "About me", skillsH: "What I do", rates: "Rates", reel: "On screen", galH: "Behind the work", kind: "Kind words", contactH: "Let's make something great together.", contactP: "Tell me what you need. I reply fast." };
+const blueprintLabels: Record<string, string> = {
+  bpRole: "[SYSTEM_01] Creative developer", bpWhere: "Remote / worldwide", bpWorkTag: "[SYSTEM_02] Selected work", bpWorkH: "Selected work, built to last.", bpAll: "All work ↗",
+  bpCapTag: "[SYSTEM_03] Capabilities", bpCapH: "What I actually build.", bpCapP: "Every line below is something I do myself, from first sketch to final file.",
+  bpProcTag: "[SYSTEM_04] Process", bpProcH: "Four steps, no surprises.",
+  p1t: "Listen", p1n: "We talk through the goal, the audience and what success looks like.", p1w: "Week 1",
+  p2t: "Shape", p2n: "I sketch the structure and show you the direction before building.", p2w: "Week 2",
+  p3t: "Build", p3n: "I make it, share progress often and adjust as we go.", p3w: "Week 3",
+  p4t: "Hand over", p4n: "You get the finished work, files and a short guide.", p4w: "Week 4",
+  bpAboutTag: "[SYSTEM_05] The studio", bpNotesTag: "[SYSTEM_06] Field notes", bpEndTag: "[SYSTEM_END]", bpEndH: "Ready to start?",
+  f1l: "For", f1v: "Founders and small teams", f2l: "Discipline", f2v: "Design and build", f3l: "Status", f3v: "Taking new projects",
+};
+export const folioLabels: Record<string, string> = { ...blueprintLabels, avail: "Available for new projects", seeWork: "See my work", work: "Selected work", viewProject: "View project →", aboutH: "About me", skillsH: "What I do", rates: "Rates", reel: "On screen", galH: "Behind the work", kind: "Kind words", contactH: "Let's make something great together.", contactP: "Tell me what you need. I reply fast." };

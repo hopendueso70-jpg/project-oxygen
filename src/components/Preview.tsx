@@ -271,6 +271,47 @@ export function Preview({ config: c, mode = "preview", onSubmit }: { config: App
         <div className="sx-row" style={{ justifyContent: "center" }}><button className="sx-btn" onClick={() => go(act)}>{c.cta}</button>{wa && <a className="sx-btn ghost" href={wa.href} target="_blank" rel="noopener noreferrer">WhatsApp</a>}{em && <a className="sx-btn ghost" href={em.href}>{em.text}</a>}</div></>)}
     </div>;
   };
+  // Blueprint build style (a second Folio look): mono labels, a spec table, numbered capabilities and a black closing section.
+  const blueprint = () => {
+    const L = (k: string) => c.labels[k] || folioLabels[k];
+    const bgSrc = (k: string) => c.images[`bg-${k}`];
+    const sec = (k: string, cls: string, kids: React.ReactNode) => { const b = bgSrc(k); return <section key={k} className={`bp-sec ${cls} ${b ? "has-bg" : ""}`} data-bgkey={k} style={b ? ({ "--bgi": `url(${JSON.stringify(b)})`, "--bgd": c.design.bgDim / 100 } as React.CSSProperties) : undefined}><div className="bp-in">{kids}</div></section>; };
+    const act = c.modules.find((m) => ["enquiries", "bookings", "appointments", "orders"].includes(m)) ?? pages[0] ?? "home";
+    const work = c.items.slice(0, 6); const sk = c.portfolio.skills; const em = links.find((l) => l.key === "email"); const wa = links.find((l) => l.key === "whatsapp");
+    const words = c.tagline.trim().split(/\s+/); const last = words.pop() ?? ""; const nn = (n: number) => String(n).padStart(2, "0");
+    const facts: [string, string][] = [[L("f1l"), L("f1v")], [L("f2l"), L("f2v")], [L("f3l"), L("f3v")]];
+    const steps = [1, 2, 3, 4].map((n) => ({ n, t: L(`p${n}t`), d: L(`p${n}n`), w: L(`p${n}w`) }));
+    const mq = sk.length > 0 ? sk.map((k) => k.name) : [c.businessName, c.category.replace(/-/g, " ")];
+    const lead = c.about.length > 220 ? c.about.slice(0, 217).replace(/\s+\S*$/, "") + "…" : c.about;
+    return <div className="bp">
+      {sec("hero", "bp-hero", <>
+        <div className="bp-top"><span className="bp-mono">{L("bpRole")}</span><span className="bp-mono">{L("bpWhere")}{c.location ? ` · ${c.location}` : ""}</span></div>
+        <h1>{words.join(" ")}{words.length ? " " : ""}<em>{last}</em></h1>
+        <div className="bp-hgrid"><div><p className="bp-lead">{lead}</p>
+          <div className="sx-row"><button className="sx-btn" onClick={() => go(act)}>{c.cta} ↗</button>{pages.includes("catalogue") && <button className="sx-btn ghost" onClick={() => go("catalogue")}>{L("seeWork")}</button>}</div></div>
+          <dl className="bp-spec">{facts.map(([a, b], n) => <div key={n}><dt className="bp-mono">{a}</dt><dd>{b}</dd></div>)}</dl></div></>)}
+      <div className="bp-mq" aria-hidden="true"><div className="tk">{[0, 1].map((n) => mq.map((k, i) => <span key={`${n}-${i}`}>{k} <i>●</i></span>))}</div></div>
+      {work.length > 0 && sec("work", "bp-work", <>
+        <div className="bp-head"><div><p className="bp-mono bp-tag">{L("bpWorkTag")}</p><h2>{L("bpWorkH")}</h2></div>{c.items.length > 6 ? <button className="bp-link bp-mono" onClick={() => go("catalogue")}>{L("bpAll")}</button> : <span />}</div>
+        <div className="bp-proj">{work.map((i, n) => <article key={i.id} className="bp-card">
+          <button className="bp-img" onClick={() => setDetail(i.id)} aria-label={`View ${i.title}`}><Pic slot={`item-${i.id}`} label={i.title} /><span className="bp-badge bp-mono">{nn(n + 1)}{i.tag ? ` / ${i.tag}` : ""}</span>{i.sample && <span className="sx-badge">Sample</span>}</button>
+          <div className="bp-cm"><div className="bp-ct"><h3>{i.title}</h3>{i.meta && <span className="bp-mono">{i.meta}</span>}</div><p>{i.description}</p>{i.price && <Price i={i} />}</div></article>)}</div></>)}
+      {sk.length > 0 && sec("skills", "bp-cap", <div className="bp-two"><div><p className="bp-mono bp-tag">{L("bpCapTag")}</p><h2>{L("bpCapH")}</h2><p className="bp-lead">{L("bpCapP")}</p>
+        {(c.portfolio.rate || c.portfolio.rateNote) && <div className="bp-rate"><span className="bp-mono">{L("rates")}</span><h3>{c.portfolio.rate}</h3>{c.portfolio.rateNote && <p>{c.portfolio.rateNote}</p>}</div>}</div>
+        <ol className="bp-list">{sk.map((k, n) => <li key={k.id}><span className="bp-mono">{nn(n + 1)}</span><div><h3>{k.name}</h3>{k.level && <p className="bp-mono">/ {k.level}</p>}</div></li>)}</ol></div>)}
+      {sec("process", "bp-proc", <><div className="bp-head"><div><p className="bp-mono bp-tag">{L("bpProcTag")}</p><h2>{L("bpProcH")}</h2></div></div>
+        <ol className="bp-steps">{steps.map((x) => <li key={x.n}><span className="bp-mono">{nn(x.n)} · {x.w}</span><h3>{x.t}</h3><p>{x.d}</p></li>)}</ol></>)}
+      {sec("about", "bp-about", <div className="bp-two"><div className="bp-pic"><Pic slot="hero" label={c.businessName} /></div><div><p className="bp-mono bp-tag">{L("bpAboutTag")}</p><h2>{L("aboutH")}</h2><p className="bp-lead" style={{ whiteSpace: "pre-line" }}>{c.about}</p>
+        {c.stats.length > 0 && <div className="fo-stats">{c.stats.map((x) => <div key={x.id}><Count v={x.value} on={live && motion === "lively"} /><span>{x.label}</span></div>)}</div>}</div></div>)}
+      {c.portfolio.videos.length > 0 && sec("reel", "bp-reel", <><div className="bp-head"><div><h2>{L("reel")}</h2></div></div>
+        <div className="fo-vids">{c.portfolio.videos.map((v) => { const e = videoEmbed(v.url); return <div key={v.id} className="fo-vid" data-video={v.id}><div className="fo-vf">{e ? (e.kind === "iframe" ? <iframe src={e.src} title={v.title || "Video"} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> : <video src={e.src} controls preload="metadata" playsInline />) : <p className="sx-msg">This video link is not supported. Use a YouTube or Vimeo link.</p>}</div>{v.title && <h3>{v.title}</h3>}</div>; })}</div></>)}
+      {pages.includes("gallery") && c.gallery.length > 0 && sec("gallery", "bp-gal", <><div className="bp-head"><div><h2>{L("galH")}</h2></div></div><div className="fo-strip">{c.gallery.map((g, n) => <button key={g.id} onClick={() => setLight(n)}><Pic slot={`gallery-${g.id}`} label={g.caption} /><span>{g.caption}</span></button>)}</div></>)}
+      {pages.includes("testimonials") && c.testimonials.length > 0 && sec("reviews", "bp-rev", <><div className="bp-head"><div><p className="bp-mono bp-tag">{L("bpNotesTag")}</p><h2>{L("kind")}</h2></div></div><div className="fo-q">{c.testimonials.map((x) => <figure key={x.id}><blockquote>{`“${x.quote}”`}</blockquote><figcaption className="bp-mono">{x.author}</figcaption></figure>)}</div></>)}
+      {sec("contact", "bp-end", <><p className="bp-mono bp-tag">{L("bpEndTag")}</p><h2>{L("bpEndH")}</h2><p>{L("contactP")}</p>
+        <div className="sx-row"><button className="sx-btn" onClick={() => go(act)}>{c.cta} ↗</button>{wa && <a className="sx-btn ghost" href={wa.href} target="_blank" rel="noopener noreferrer">WhatsApp</a>}{em && <a className="sx-btn ghost" href={em.href}>{em.text}</a>}</div></>)}
+      <div className="bp-float"><button className="bp-pill bp-mono" onClick={() => go(act)}><i>●</i> {c.cta}</button></div>
+    </div>;
+  };
   const body = () => {
     if (cur === "home") {
       const d = c.design; const L = c.heroLayout;
@@ -353,7 +394,7 @@ export function Preview({ config: c, mode = "preview", onSubmit }: { config: App
   };
   const cmpItems = c.items.filter((i) => cmp.includes(i.id));
   return (
-    <div className={`sx ${pub ? "sx-public" : ""} ${t.dark ? "sx-dark" : ""} ${!t.plain && c.theme === "aurora" ? "sx-aurora" : ""} ${!t.plain && c.theme === "midnight" ? "sx-midnight" : ""} ${c.design.look ? `sx-look-${c.design.look}` : ""} ${summit ? "sx-summit" : ""} ${orbit ? "sx-orbit" : ""} ${layout === "folio" ? "sx-folio" : ""} ${live ? `sx-m-${motion}` : ""}`} style={vars} ref={rootRef}>
+    <div className={`sx ${pub ? "sx-public" : ""} ${t.dark ? "sx-dark" : ""} ${!t.plain && c.theme === "aurora" ? "sx-aurora" : ""} ${!t.plain && c.theme === "midnight" ? "sx-midnight" : ""} ${c.design.look ? `sx-look-${c.design.look}` : ""} ${summit ? "sx-summit" : ""} ${orbit ? "sx-orbit" : ""} ${layout === "folio" ? "sx-folio" : ""} ${layout === "folio" && c.design.build === "blueprint" ? "sx-bp" : ""} ${live ? `sx-m-${motion}` : ""}`} style={vars} ref={rootRef}>
       <style>{siteCss}</style>
       {!pub && <div className="sx-note">Preview of your application. Forms are not active here. Items marked Sample need your own details.</div>}
       {fh ? (() => {
@@ -387,7 +428,7 @@ export function Preview({ config: c, mode = "preview", onSubmit }: { config: App
             {si.length > 1 && <div className="orb-nav"><button className="orb-arrow" aria-label="Previous product" onClick={() => h3.current?.set((h3.current?.get() ?? 0) - 1)}>‹</button>
               <div className="sx-sm-dots orb-dots">{si.map((x, n) => <button key={x.id} aria-label={`Show ${x.title}`} aria-current={n === act} onClick={() => h3.current?.set(n)} />)}</div>
               <button className="orb-arrow" aria-label="Next product" onClick={() => h3.current?.set((h3.current?.get() ?? 0) + 1)}>›</button></div>}</div></section>; })()}
-      {layout === "folio" && cur === "home" ? <div key={cur} className="sx-rise">{folio()}</div> : <div className="sx-wrap"><div key={cur} className="sx-rise">{body()}</div></div>}
+      {layout === "folio" && cur === "home" ? <div key={cur} className="sx-rise">{c.design.build === "blueprint" ? blueprint() : folio()}</div> : <div className="sx-wrap"><div key={cur} className="sx-rise">{body()}</div></div>}
       {(() => {
         const share = async () => { const u = c.seo.siteUrl.trim() || (typeof location !== "undefined" ? location.origin + location.pathname : ""); try { if (navigator.share) { await navigator.share({ title: c.businessName, url: u }); } else { await navigator.clipboard.writeText(u); setShared("Link copied"); setTimeout(() => setShared(""), 2500); } } catch {} };
         const shopLinks: [string, () => void][] = pages.includes("catalogue") && tags.length > 1 ? tags.slice(0, 6).map((x) => [x, () => { setTag(x); go("catalogue"); }] as [string, () => void]) : pages.filter((m) => m !== "contact").slice(0, 6).map((m) => [label(m), () => go(m)] as [string, () => void]);

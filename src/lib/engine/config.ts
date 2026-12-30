@@ -18,7 +18,7 @@ const design = z.object({
   items: z.enum(itemLayouts).default("grid"), gallery: z.enum(galleryLayouts).default("grid"), reviews: z.enum(reviewLayouts).default("cards"),
   faq: z.enum(faqLayouts).default("list"), header: z.enum(headerStyles).default("bar"),
   order: z.array(z.enum(allSections)).max(8).default([...homeSections]),
-  look: z.enum(looks).default(""), layout: z.enum(siteLayouts).default("classic"), scene: z.enum(sceneIds).default("studio"), menuSide: z.enum(menuSides).default("right"), motion: z.enum(motionLevels).default("off"), heroDim: z.number().int().min(0).max(90).default(72), bgDim: z.number().int().min(0).max(90).default(55),
+  look: z.enum(looks).default(""), layout: z.enum(siteLayouts).default("classic"), build: z.enum(["", "blueprint"]).default(""), scene: z.enum(sceneIds).default("studio"), menuSide: z.enum(menuSides).default("right"), motion: z.enum(motionLevels).default("off"), heroDim: z.number().int().min(0).max(90).default(72), bgDim: z.number().int().min(0).max(90).default(55),
 });
 const brand = z.object({
   logoMode: z.enum(["none", "image", "text"]).default("none"), logoText: text(24).default(""), logoShape: z.enum(["none", "circle", "rounded", "square"]).default("rounded"),
