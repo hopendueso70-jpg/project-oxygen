@@ -7,7 +7,7 @@ const H = { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorizat
 const ENDPOINT = `${SUPABASE_URL}/functions/v1/stock-photos`;
 export class StockError extends Error { constructor(m: string, readonly setup = false) { super(m); } }
 
-/** Free stock photos from Pexels, through Oxygen's own search service (the Pexels key never reaches the browser). */
+/** Free stock photos (Pixabay or Pexels), through Oxygen's own search service (the key never reaches the browser). */
 export async function searchStock(q: string, page = 1): Promise<{ photos: StockPhoto[]; more: boolean }> {
   let r: Response;
   try { r = await fetch(ENDPOINT, { method: "POST", headers: H, body: JSON.stringify({ action: "search", q, page }) }); }
@@ -24,7 +24,7 @@ export async function importStock(p: StockPhoto): Promise<string> {
   catch { throw new StockError("Could not download that photo. Try again."); }
   if (!r.ok) throw new StockError("Could not download that photo. Try another one.");
   const blob = await r.blob(); const type = /png/.test(blob.type) ? "image/png" : /webp/.test(blob.type) ? "image/webp" : "image/jpeg";
-  const src = await uploadImage(new File([blob], `pexels-${p.id}.jpg`, { type }));
+  const src = await uploadImage(new File([blob], `stock-${p.id}.jpg`, { type }));
   await libraryAdd(src).catch(() => {});
   return src;
 }

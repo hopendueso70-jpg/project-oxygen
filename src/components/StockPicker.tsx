@@ -4,7 +4,7 @@ import { importStock, searchStock, StockError, type StockPhoto } from "@/lib/sto
 
 const IDEAS = ["workspace", "fashion", "food", "architecture", "nature", "people working", "product", "city"];
 
-/** Search box and photo grid for free Pexels photos. Calls onPick with a saved copy of the chosen photo. */
+/** Search box and photo grid for free stock photos. Calls onPick with a saved copy of the chosen photo. */
 export function StockPicker({ onPick, start = "" }: { onPick: (src: string) => void; start?: string }) {
   const [q, setQ] = useState(start); const [photos, setPhotos] = useState<StockPhoto[] | null>(null); const [page, setPage] = useState(1); const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false); const [taking, setTaking] = useState(0); const [err, setErr] = useState(""); const last = useRef("");
@@ -30,6 +30,6 @@ export function StockPicker({ onPick, start = "" }: { onPick: (src: string) => v
     {photos && photos.length > 0 && <div className="grid max-h-72 grid-cols-3 gap-2 overflow-auto">{photos.map((p) => <button type="button" key={p.id} disabled={taking !== 0} title={`Photo by ${p.by}`} aria-label={`Use photo by ${p.by}`} className="relative aspect-square overflow-hidden rounded-xl border border-line" onClick={() => void take(p)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}<img src={p.thumb} alt="" loading="lazy" className="size-full object-cover" />{taking === p.id && <span className="absolute inset-0 grid place-items-center bg-black/50 text-xs text-white">Adding…</span>}</button>)}</div>}
     {more && <button type="button" className="chip" disabled={busy} onClick={() => void run(last.current, page + 1)}>{busy ? "Loading…" : "More photos"}</button>}
-    <p className="text-xs text-muted">Free to use. Photos from <a className="underline" href="https://www.pexels.com" target="_blank" rel="noopener noreferrer">Pexels</a>. A copy is saved in your app.</p>
+    <p className="text-xs text-muted">Free to use. Photos from <a className="underline" href="https://pixabay.com" target="_blank" rel="noopener noreferrer">Pixabay</a>. A copy is saved in your app.</p>
   </div>;
 }
