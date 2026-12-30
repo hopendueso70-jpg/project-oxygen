@@ -16,6 +16,7 @@ export function proFeaturesUsed(c: AppConfig): string[] {
   if (c.gallery.length > 20) out.push("more than 20 gallery pictures");
   if (c.modules.includes("portfolio")) out.push("the portfolio page");
   if (c.orders.enabled) out.push("the order system");
+  if (c.design.build) out.push("a build style");
   if (c.design.layout !== "classic") out.push(c.design.layout === "summit" ? "the Summit layout" : c.design.layout === "folio" ? "the Folio layout" : "the Orbit layout");
   const st = c.store;
   if (st.shareLink) out.push("Share store link");
@@ -39,7 +40,7 @@ export function withoutPro(c: AppConfig): AppConfig {
     items: c.items.slice(0, 100).map((i) => ({ ...i, diet: [], model: "auto" as const, modelColor: "", modelAccent: "" })),
     heroLayout: c.heroLayout === "spotlight" ? "split" : c.heroLayout,
     design: {
-      ...d, look: "", motion: "off", layout: "classic", items: d.items === "bento" ? "grid" : d.items, header: d.header === "floating" || d.header === "dropdown" ? "bar" : d.header, scene: "studio",
+      ...d, look: "", motion: "off", layout: "classic", build: "", items: d.items === "bento" ? "grid" : d.items, header: d.header === "floating" || d.header === "dropdown" ? "bar" : d.header, scene: "studio",
       order: d.order.filter((k) => k !== "ticker" && k !== "cta"),
     },
   };

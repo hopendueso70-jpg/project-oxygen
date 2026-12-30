@@ -47,10 +47,27 @@ export const allSections = [...homeSections, ...proSections] as const;
 export type HomeSection = (typeof allSections)[number];
 export const siteLayouts = ["classic", "summit", "orbit", "folio"] as const;
 export const siteLayoutLabels: Record<(typeof siteLayouts)[number], string> = { classic: "Classic", summit: "Summit (full-screen enterprise)", orbit: "Orbit (3D floating motion)", folio: "Folio (portfolio, big type and picture backgrounds)" };
-/** Build styles: different looks for the same website type. The first one of each list is the default and is stored as "". */
-export const buildStyles: Record<string, { id: "" | "blueprint"; label: string }[]> = {
-  folio: [{ id: "", label: "Folio (big type)" }, { id: "blueprint", label: "Blueprint (technical, mono labels)" }],
+/** Build styles: different looks for the same website type. "" is the default one. Picking one resets palette, font and corners so the style shows in full. */
+export type Skin = { label: string; dark?: boolean; bg?: string; fg?: string; mut?: string; card?: string; line?: string; r?: string; head?: string; hw?: number; ls?: string };
+export const buildSkins: Record<string, Skin> = {
+  blueprint: { label: "Blueprint (technical, mono labels)" },
+  noir: { label: "Noir (black canvas, sharp, loud type)", dark: true, bg: "#0c0c0c", fg: "#f2f0ea", mut: "#a09d95", card: "#161616", line: "#2c2c2c", r: "2px", head: V("Space Grotesk"), hw: 700, ls: "-0.04em" },
+  editorial: { label: "Editorial (warm paper, big serif)", bg: "#f4efe6", fg: "#14110d", mut: "#5d574d", card: "#fbf8f2", line: "#d8d0c2", r: "2px", head: VS("Fraunces"), hw: 500, ls: "-0.03em" },
+  gallery: { label: "Gallery (dark, ivory serif, quiet)", dark: true, bg: "#0d0d11", fg: "#ebe2d2", mut: "#a39b8d", card: "#17171c", line: "#2b2b31", r: "0px", head: VS("Playfair Display"), hw: 500, ls: "-0.02em" },
+  pop: { label: "Pop (bright, heavy black outlines)", bg: "#fffaf0", fg: "#000000", mut: "#3d3d3d", card: "#ffe7dc", line: "#000000", r: "14px", head: V("Outfit"), hw: 800, ls: "-0.035em" },
+  warm: { label: "Warm studio (cream, serif, soft)", bg: "#f6f1e7", fg: "#16150f", mut: "#6b6a60", card: "#fffdf8", line: "#dad4c4", r: "8px", head: VS("Fraunces"), hw: 500, ls: "-0.02em" },
+  craft: { label: "Hand-made (rounded, friendly, sage)", bg: "#f4efe3", fg: "#22302b", mut: "#5d6b64", card: "#ffffff", line: "#d9d6c6", r: "24px", head: VS("Lora"), hw: 600, ls: "-0.01em" },
+  swiss: { label: "Swiss grid (sharp, hairlines)", bg: "#f5f4f1", fg: "#1c1c1c", mut: "#6a6a66", card: "#ffffff", line: "#1c1c1c", r: "0px", head: V("Space Grotesk"), hw: 600, ls: "-0.03em" },
+  bold: { label: "Bold blocks (heavy headlines)", bg: "#ffffff", fg: "#0b0b0f", mut: "#4e4e58", card: "#f1f1f5", line: "#d9d9e2", r: "4px", head: V("Manrope"), hw: 800, ls: "-0.045em" },
+  boutique: { label: "Boutique (ivory and forest, refined)", bg: "#f9f7f0", fg: "#26301f", mut: "#5d6a55", card: "#ffffff", line: "#d5dccb", r: "2px", head: VS("Playfair Display"), hw: 500, ls: "-0.015em" },
 };
+export const buildStyles: Record<string, string[]> = {
+  classic: ["", "warm", "craft", "swiss", "bold", "boutique"],
+  folio: ["", "blueprint", "noir", "editorial", "gallery", "pop"],
+  orbit: ["", "noir", "gallery", "pop", "editorial", "boutique"],
+  summit: ["", "noir", "editorial"],
+};
+export const buildDefaultLabel: Record<string, string> = { classic: "Standard", folio: "Folio (big type)", orbit: "Standard (light studio)", summit: "Standard (enterprise)" };
 export const sceneIds = ["studio", "aurora", "sunset", "midnight", "mint"] as const;
 export const sceneLabels: Record<(typeof sceneIds)[number], string> = { studio: "Studio light", aurora: "Aurora", sunset: "Sunset", midnight: "Midnight spotlight", mint: "Fresh mint" };
 export const modelKinds = ["auto", "cutout", "jar", "bottle", "box", "shoe"] as const;
@@ -72,11 +89,11 @@ export const currencies = ["₦", "$", "£", "€", "GH₵", "KSh", "R", "CFA"] 
 export function resolveTheme(c: AppConfig) {
   const t = themes[c.theme] ?? themes.editorial; const d = c.design;
   const p = palettes[d.palette]; const f = fontPairs[d.font];
-  const dens = densities[d.density] ?? densities.cozy;
+  const dens = densities[d.density] ?? densities.cozy; const k = buildSkins[d.build] ?? {};
   return {
-    dark: p ? p.dark : t.dark, bg: p?.bg ?? t.bg, fg: p?.fg ?? t.fg, mut: p?.mut ?? t.mut, card: p?.card ?? t.card, line: p?.line ?? t.line,
-    r: radii[d.radius as keyof typeof radii] ?? t.r, head: f?.head ?? t.head, body: f?.body ?? t.body, hw: f?.hw ?? t.hw, ls: f?.ls ?? t.ls,
-    gap: dens.gap, sec: dens.sec, pad: dens.pad, plain: !!p,
+    dark: p ? p.dark : k.dark ?? t.dark, bg: p?.bg ?? k.bg ?? t.bg, fg: p?.fg ?? k.fg ?? t.fg, mut: p?.mut ?? k.mut ?? t.mut, card: p?.card ?? k.card ?? t.card, line: p?.line ?? k.line ?? t.line,
+    r: radii[d.radius as keyof typeof radii] ?? k.r ?? t.r, head: f?.head ?? k.head ?? t.head, body: f?.body ?? t.body, hw: f?.hw ?? k.hw ?? t.hw, ls: f?.ls ?? k.ls ?? t.ls,
+    gap: dens.gap, sec: dens.sec, pad: dens.pad, plain: !!p || !!k.bg,
   };
 }
 

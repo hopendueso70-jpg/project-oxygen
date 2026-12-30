@@ -6,7 +6,7 @@ import { newId, type AppConfig } from "@/lib/engine/config";
 import { useAccount } from "@/lib/cloud";
 import { isUploadedVideo, MAX_VIDEOS, MAX_VIDEO_MB, removeVideoFile, uploadVideo } from "@/lib/sync";
 import { addNote, applyPreset, listNotes, lookPreset, type Note } from "@/lib/notes";
-import { buildStyles, siteLayoutLabels, siteLayouts, folioAreas, currencies, fontPairs, lookLabels, looks, motionLabels, motionLevels, proSections, galleryLabels, galleryLayouts, headerLabels, headerStyles, heroLabels, heroLayouts, homeSectionLabels, homeSections, itemLabels, itemLayouts, palettes, resolveTheme } from "@/lib/engine/design";
+import { buildSkins, buildDefaultLabel, buildStyles, siteLayoutLabels, siteLayouts, folioAreas, currencies, fontPairs, lookLabels, looks, motionLabels, motionLevels, proSections, galleryLabels, galleryLayouts, headerLabels, headerStyles, heroLabels, heroLayouts, homeSectionLabels, homeSections, itemLabels, itemLayouts, palettes, resolveTheme } from "@/lib/engine/design";
 import { analyticsSnippet, contactLinks, paypalId, paystackKey, trackingUrl } from "@/lib/engine/links";
 import { Stage3D } from "./Stage3D";
 import { stageItems } from "@/lib/engine/three/items";
@@ -59,8 +59,9 @@ export function LookPanel({ c, set, setImage }: P) {
     <Chips label="Gallery" value={d.gallery} options={galleryLayouts} labels={galleryLabels} onPick={(gallery) => up({ gallery })} />
     <Chips label="Reviews" value={d.reviews} options={["cards", "spotlight"] as const} labels={{ cards: "Cards", spotlight: "Spotlight" }} onPick={(reviews) => up({ reviews })} />
     <Chips label="Questions" value={d.faq} options={["list", "columns"] as const} labels={{ list: "One column", columns: "Two columns" }} onPick={(faq) => up({ faq })} />
-    <Chips label="Website layout" value={d.layout} options={siteLayouts} labels={siteLayoutLabels} pro={["summit", "orbit", "folio"]} isPro={isPro} onPick={(layout) => up({ layout })} />
-    {(buildStyles[d.layout]?.length ?? 0) > 1 && <Chips label="Build style" value={d.build} options={buildStyles[d.layout].map((b) => b.id)} labels={Object.fromEntries(buildStyles[d.layout].map((b) => [b.id, b.label]))} onPick={(build) => up({ build })} />}
+    <Chips label="Website layout" value={d.layout} options={siteLayouts} labels={siteLayoutLabels} pro={["summit", "orbit", "folio"]} isPro={isPro} onPick={(layout) => up({ layout, build: buildStyles[layout]?.includes(d.build) ? d.build : "" })} />
+    {(buildStyles[d.layout]?.length ?? 0) > 1 && <><Chips label="Build style" value={d.build} options={buildStyles[d.layout]} pro={buildStyles[d.layout].filter(Boolean)} isPro={isPro} labels={Object.fromEntries(buildStyles[d.layout].map((b) => [b, b ? buildSkins[b].label : buildDefaultLabel[d.layout]]))} onPick={(build) => up({ build, palette: "", font: "", radius: "", ...(d.layout === "orbit" ? { scene: ({ noir: "midnight", gallery: "aurora", pop: "sunset", boutique: "mint" } as Record<string, (typeof sceneIds)[number]>)[build] ?? "studio" } : {}) })} />
+      {d.layout === "orbit" && <p className="-mt-2 text-xs text-muted">On Orbit, each build style also sets the 3D background scene.</p>}<p className="-mt-2 text-xs text-muted">Each build style is a full look for this website type. Picking one resets colours, font and corners to match it; change them afterwards if you like.</p></>}
     {d.layout === "folio" && <div className="rounded-xl border border-line p-3"><b className="text-sm">Picture backgrounds</b>
       <p className="mb-2 mt-1 text-xs text-muted">Put a picture behind any part of your home page instead of a plain colour. Leave a part empty to keep the colour.</p>
       <div className="grid gap-3">{folioAreas.map(([k, l]) => <div key={k} className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm">{l}</span><Upload label={c.images[`bg-${k}`] ? "Replace" : "Add picture"} has={!!c.images[`bg-${k}`]} onFile={async (f) => setImage(`bg-${k}`, await uploadImage(f))} onClear={() => setImage(`bg-${k}`, null)} /></div>)}</div>

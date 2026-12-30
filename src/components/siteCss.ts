@@ -336,4 +336,9 @@ export const siteCss = `
 .sx-bp .sx-foot{background:#0a0a0a;color:#fff}.sx-bp .sx-foot,.sx-bp .sx-foot *{color:rgba(255,255,255,.88)!important;border-color:rgba(255,255,255,.2)}.bp-img .sx-badge{top:auto;bottom:12px;left:12px;right:auto}
 .bp-float{position:sticky;bottom:16px;display:flex;justify-content:flex-end;padding:0 16px;height:0;overflow:visible;z-index:5}
 .bp-pill{all:unset;cursor:pointer;position:relative;top:-52px;background:#0a0a0a;color:#fff;padding:12px 18px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-family:var(--bp-mono);text-transform:uppercase;letter-spacing:.08em;font-size:12px}.bp-pill i{font-style:normal;color:var(--s-p)}
+.sx-bk-pop .sx-btn,.sx-bk-pop .sx-card,.sx-bk-pop .fo-rate,.sx-bk-pop .fo-q figure{border:2px solid #000;box-shadow:4px 4px 0 #000}.sx-bk-pop .sx-btn:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+.sx-bk-swiss .sx-card,.sx-bk-swiss .sx-stats,.sx-bk-swiss .sx-btn.ghost{border:1px solid var(--s-fg)}.sx-bk-swiss h1,.sx-bk-swiss h2{letter-spacing:-.04em}
+.sx-bk-noir .sx-tag,.sx-bk-gallery .sx-tag,.sx-bk-boutique .sx-tag{text-transform:uppercase;letter-spacing:.14em;font-size:11px}
+.sx-bk-bold h1{font-size:clamp(40px,7vw,84px)}
+.sx-bk-craft .sx-btn{border-radius:99px}
 `;

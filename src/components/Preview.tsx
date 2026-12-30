@@ -394,7 +394,7 @@ export function Preview({ config: c, mode = "preview", onSubmit }: { config: App
   };
   const cmpItems = c.items.filter((i) => cmp.includes(i.id));
   return (
-    <div className={`sx ${pub ? "sx-public" : ""} ${t.dark ? "sx-dark" : ""} ${!t.plain && c.theme === "aurora" ? "sx-aurora" : ""} ${!t.plain && c.theme === "midnight" ? "sx-midnight" : ""} ${c.design.look ? `sx-look-${c.design.look}` : ""} ${summit ? "sx-summit" : ""} ${orbit ? "sx-orbit" : ""} ${layout === "folio" ? "sx-folio" : ""} ${layout === "folio" && c.design.build === "blueprint" ? "sx-bp" : ""} ${live ? `sx-m-${motion}` : ""}`} style={vars} ref={rootRef}>
+    <div className={`sx ${pub ? "sx-public" : ""} ${t.dark ? "sx-dark" : ""} ${!t.plain && c.theme === "aurora" ? "sx-aurora" : ""} ${!t.plain && c.theme === "midnight" ? "sx-midnight" : ""} ${c.design.look ? `sx-look-${c.design.look}` : ""} ${summit ? "sx-summit" : ""} ${orbit ? "sx-orbit" : ""} ${layout === "folio" ? "sx-folio" : ""} ${layout === "folio" && c.design.build === "blueprint" ? "sx-bp" : ""} ${c.design.build ? `sx-bk-${c.design.build}` : ""} ${live ? `sx-m-${motion}` : ""}`} style={vars} ref={rootRef}>
       <style>{siteCss}</style>
       {!pub && <div className="sx-note">Preview of your application. Forms are not active here. Items marked Sample need your own details.</div>}
       {fh ? (() => {
