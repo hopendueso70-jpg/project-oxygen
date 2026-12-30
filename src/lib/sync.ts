@@ -29,7 +29,7 @@ export async function pushApp(localId: string, config: AppConfig): Promise<void>
   try {
     const userId = await who(); if (!userId) return;
     const images = await toStorage(userId, localId, config.images);
-    const { error } = await cloud().from("apps").upsert({ user_id: userId, local_id: localId, name: config.businessName.slice(0, 120), config: { ...config, images }, updated_at: new Date().toISOString() }, { onConflict: "user_id,local_id" });
+    const { error } = await cloud().from("apps").upsert({ user_id: userId, local_id: localId, name: config.businessName.slice(0, 120), config: { ...config, images, design: { ...config.design, heroVideo: config.design.heroVideo.startsWith("data:") ? "" : config.design.heroVideo } }, updated_at: new Date().toISOString() }, { onConflict: "user_id,local_id" });
     if (error) throw new Error(error.message);
     syncState.message = "Saved to your account"; syncState.error = "";
   } catch (e) { syncState.error = `Cloud save failed: ${(e as Error).message}`; }

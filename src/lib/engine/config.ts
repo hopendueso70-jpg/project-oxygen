@@ -7,6 +7,9 @@ export type ModuleId = (typeof moduleIds)[number];
 export const themeIds = ["editorial", "bold", "midnight", "aurora"] as const;
 export { heroLayouts };
 
+/** A short looping background video for the Summit layout: kept in the app as a data address, or as a file in a downloaded site. */
+export const MAX_VIDEO_CHARS = 7_000_000;
+const safeVideo = z.string().max(MAX_VIDEO_CHARS).refine((u) => u === "" || /^\/media\/hero\.(mp4|webm)$/.test(u) || /^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/.test(u), "Invalid video");
 const safeImage = z.string().max(250_000).refine((u) => /^https:\/\/[^\s]+$/.test(u) || /^\/images\/[A-Za-z0-9._-]+$/.test(u) || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u), "Invalid image");
 const id = z.string().regex(/^[a-z0-9-]{1,24}$/);
 const text = (n: number) => z.string().max(n);
@@ -18,7 +21,7 @@ const design = z.object({
   items: z.enum(itemLayouts).default("grid"), gallery: z.enum(galleryLayouts).default("grid"), reviews: z.enum(reviewLayouts).default("cards"),
   faq: z.enum(faqLayouts).default("list"), header: z.enum(headerStyles).default("bar"),
   order: z.array(z.enum(allSections)).max(8).default([...homeSections]),
-  look: z.enum(looks).default(""), layout: z.enum(siteLayouts).default("classic"), build: z.string().regex(/^[a-z]{0,12}$/).default(""), scene: z.enum(sceneIds).default("studio"), menuSide: z.enum(menuSides).default("right"), motion: z.enum(motionLevels).default("off"), heroDim: z.number().int().min(0).max(90).default(72), bgDim: z.number().int().min(0).max(90).default(55),
+  look: z.enum(looks).default(""), layout: z.enum(siteLayouts).default("classic"), build: z.string().regex(/^[a-z]{0,12}$/).default(""), heroVideo: safeVideo.default(""), scene: z.enum(sceneIds).default("studio"), menuSide: z.enum(menuSides).default("right"), motion: z.enum(motionLevels).default("off"), heroDim: z.number().int().min(0).max(90).default(72), bgDim: z.number().int().min(0).max(90).default(55),
 });
 const brand = z.object({
   logoMode: z.enum(["none", "image", "text"]).default("none"), logoText: text(24).default(""), logoShape: z.enum(["none", "circle", "rounded", "square"]).default("rounded"),

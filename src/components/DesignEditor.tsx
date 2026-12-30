@@ -15,6 +15,7 @@ import { starterPrivacy, starterRefund } from "@/lib/engine/legal";
 import { menuSides, modelKinds, modelLabels, sceneIds, sceneLabels } from "@/lib/engine/design";
 import { renderIconPng } from "@/lib/logo";
 import { uploadIcon, uploadImage } from "@/lib/images";
+import { uploadHeroVideo, MAX_VIDEO_SECONDS } from "@/lib/video";
 
 type P = { c: AppConfig; set: (p: Partial<AppConfig>) => void; setImage: (slot: string, url: string | null) => void };
 const Chips = <T extends string>({ value, options, labels, onPick, label, pro = [], isPro = true }: { value: T; options: readonly T[]; labels?: Record<string, string>; onPick: (v: T) => void; label: string; pro?: readonly string[]; isPro?: boolean }) => (
@@ -27,6 +28,13 @@ function Upload({ label, onFile, onClear, has }: { label: string; onFile: (f: Fi
   const ref = useRef<HTMLInputElement>(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   return <div><div className="flex flex-wrap gap-2"><button type="button" className="chip" disabled={busy} onClick={() => ref.current?.click()}>{busy ? "Uploading…" : label}</button>{has && <button type="button" className="chip" onClick={onClear}>Remove</button>}
     <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setBusy(true); setErr(""); try { await onFile(f); } catch (x) { setErr((x as Error).message); } setBusy(false); }} /></div>{err && <p role="alert" className="mt-2 text-sm text-red-400">{err}</p>}</div>;
+}
+
+function HeroVideoUpload({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const ref = useRef<HTMLInputElement>(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  return <div><div className="flex flex-wrap gap-2"><button type="button" className="chip" disabled={busy} onClick={() => ref.current?.click()}>{busy ? "Adding…" : value ? "Replace video" : "Add background video"}</button>{value && <button type="button" className="chip" onClick={() => onChange("")}>Remove video</button>}
+    <input ref={ref} type="file" accept="video/mp4,video/webm" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setBusy(true); setErr(""); try { onChange(await uploadHeroVideo(f)); } catch (x) { setErr((x as Error).message); } setBusy(false); }} /></div>
+    {value && <video src={value} muted loop autoPlay playsInline className="mt-2 max-h-32 rounded-lg" />}{err && <p role="alert" className="mt-1 text-sm text-red-500">{err}</p>}</div>;
 }
 
 function PresetBar({ c, set }: P) {
@@ -66,6 +74,9 @@ export function LookPanel({ c, set, setImage }: P) {
       <p className="mb-2 mt-1 text-xs text-muted">Put a picture behind any part of your home page instead of a plain colour. Leave a part empty to keep the colour.</p>
       <div className="grid gap-3">{folioAreas.map(([k, l]) => <div key={k} className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm">{l}</span><Upload label={c.images[`bg-${k}`] ? "Replace" : "Add picture"} has={!!c.images[`bg-${k}`]} onFile={async (f) => setImage(`bg-${k}`, await uploadImage(f))} onClear={() => setImage(`bg-${k}`, null)} /></div>)}</div>
       <div className="mt-3"><Range label="Picture darkness (so the words stay easy to read)" value={d.bgDim} min={0} max={90} step={5} onChange={(bgDim) => up({ bgDim })} /></div></div>}
+    {d.layout === "summit" && <div className="rounded-xl border border-line p-3"><b className="text-sm">Full-screen background</b>
+      <p className="mb-2 mt-1 text-xs text-muted">Your home page fills the whole screen with a picture (add it with “Home picture”) or a looping video of {MAX_VIDEO_SECONDS} seconds or less, MP4 or WebM, under 5 MB. The video plays silently on repeat and replaces the picture.</p>
+      <HeroVideoUpload value={d.heroVideo} onChange={(heroVideo) => up({ heroVideo })} /></div>}
     {d.layout === "orbit" && <p className="text-xs text-muted">Orbit floats your item pictures. It looks best with pictures that have no background (transparent PNG) and 3 to 6 items.</p>}
     <Chips label="Pro look" value={d.look} options={looks} labels={lookLabels} pro={["glass", "brutal", "aurora", "luxe"]} isPro={isPro} onPick={(look) => up({ look })} />
     <Chips label="Motion effects" value={d.motion} options={motionLevels} labels={motionLabels} pro={["subtle", "lively"]} isPro={isPro} onPick={(motion) => up({ motion })} />

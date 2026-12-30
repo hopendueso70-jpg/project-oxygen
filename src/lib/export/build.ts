@@ -50,7 +50,11 @@ export async function buildProject(config: AppConfig, fetcher: typeof fetch = fe
       const p = `images/${safe}.${ext}`; put(`public/${p}`, new Uint8Array(await r.arrayBuffer())); images[slot] = `/${p}`;
     } catch { images[slot] = src; notes.push(`The picture "${slot}" could not be copied into the package, so it still loads from its original web address. Download it and place it in public/images if you want the site to work without that link.`); }
   }
-  const site = { ...rest, schemaVersion: 2, images };
+  let design = rest.design;
+  const vm = /^data:video\/(mp4|webm);base64,(.+)$/.exec(config.design.heroVideo);
+  if (vm && config.design.layout === "summit") { put(`public/media/hero.${vm[1]}`, b64(vm[2])); design = { ...design, heroVideo: `/media/hero.${vm[1]}` }; }
+  else if (design.heroVideo.startsWith("data:")) design = { ...design, heroVideo: "" };
+  const site = { ...rest, design, schemaVersion: 2, images };
   put("src/content/site.json", JSON.stringify(site, null, 2) + "\n");
 
   const samples = config.items.filter((i) => i.sample).length;

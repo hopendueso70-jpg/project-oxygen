@@ -8,6 +8,7 @@ import { categories, modules } from "@/lib/engine/catalog";
 import { folioAreas, folioLabels, paletteIds, palettes } from "@/lib/engine/design";
 import { contactLinks } from "@/lib/engine/links";
 import { uploadIcon, uploadImage } from "@/lib/images";
+import { uploadHeroVideo, MAX_VIDEO_SECONDS } from "@/lib/video";
 import { libraryAdd, libraryList, type LibPic } from "@/lib/library";
 import { limits } from "@/lib/pro";
 
@@ -106,7 +107,7 @@ export function InlinePreview({ config, onChange, isPro }: { config: AppConfig; 
       <span className="mr-auto text-sm text-muted">Tap any text to type. Tap a picture, button, link or video to change it.</span>
       <button type="button" className="chip" onClick={() => setSheet({ k: "add" })}>+ Add picture</button>
       <button type="button" className="chip" onClick={addVideo}>+ Add video</button>
-      <button type="button" className="chip" onClick={() => setSheet({ k: "pic", slot: "hero" })}>Home picture</button>
+      <button type="button" className="chip" onClick={() => setSheet({ k: "pic", slot: "hero" })}>{config.design.layout === "summit" ? "Background" : "Home picture"}</button>
       <button type="button" className="chip" onClick={() => setSheet({ k: "brand" })}>Logo</button>
       <button type="button" className="chip" onClick={() => setSheet({ k: "color" })}>Colour</button>
       {config.design.layout === "folio" && <button type="button" className="chip" onClick={() => setSheet({ k: "bgs" })}>Backgrounds</button>}
@@ -125,7 +126,7 @@ function Lib({ onPick }: { onPick: (src: string) => void }) {
 }
 
 function EditSheet({ sheet, c, set, isPro, close, openSheet }: { sheet: NonNullable<Sheet>; c: AppConfig; set: (c: AppConfig) => void; isPro: boolean; close: () => void; openSheet: (s: NonNullable<Sheet>) => void }) {
-  const [err, setErr] = useState(""); const [lib, setLib] = useState(false); const [stock, setStock] = useState(false); const file = useRef<HTMLInputElement>(null);
+  const [err, setErr] = useState(""); const [lib, setLib] = useState(false); const [stock, setStock] = useState(false); const file = useRef<HTMLInputElement>(null); const vfile = useRef<HTMLInputElement>(null);
   const [add, setAdd] = useState({ src: "", caption: "", where: "gallery", item: "" });
   const upd = <K extends "items" | "gallery" | "team">(k: K, id: string, p: object) => set({ ...c, [k]: (c[k] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...p } : x)) } as AppConfig);
   const setPic = (slot: string, src: string | null) => { const images = { ...c.images }; if (src) images[slot] = src; else delete images[slot]; set({ ...c, images }); };
@@ -163,7 +164,9 @@ function EditSheet({ sheet, c, set, isPro, close, openSheet }: { sheet: NonNulla
       title = slot.startsWith("bg-") ? "Section background" : slot === "hero" ? "Home picture" : slot.startsWith("item-") ? "Item picture" : slot.startsWith("gallery-") ? "Gallery picture" : "Picture";
       body = <>{cur ? <img src={cur} alt="" className="max-h-40 rounded-xl" /> : <p className="text-sm text-muted">No picture yet.</p>}
         <div className="flex flex-wrap gap-2"><button type="button" className="btn" onClick={() => file.current?.click()}>{cur ? "Replace picture" : "Upload picture"}</button><button type="button" className="btn-2" onClick={() => { setLib(!lib); setStock(false); }}>My pictures</button><button type="button" className="btn-2" onClick={() => { setStock(!stock); setLib(false); }}>Free photos</button>{cur && <button type="button" className="btn-2 !text-red-400" onClick={() => setPic(slot, null)}>Remove</button>}</div>
-        {fileInput("photo", (src) => setPic(slot, src))}{lib && <Lib onPick={(src) => { setPic(slot, src); setLib(false); }} />}{stock && <StockPicker onPick={(src) => { setPic(slot, src); setStock(false); }} />}
+        {fileInput("photo", (src) => setPic(slot, src))}{slot === "hero" && c.design.layout === "summit" && <div className="rounded-xl border border-line p-3"><b className="text-sm">Or a looping video</b><p className="mb-2 mt-1 text-xs text-muted">{MAX_VIDEO_SECONDS} seconds or less, MP4 or WebM, under 5 MB. It plays silently on repeat and fills the whole page.</p>
+          <div className="flex flex-wrap gap-2"><button type="button" className="btn-2" onClick={() => vfile.current?.click()}>{c.design.heroVideo ? "Replace video" : "Add background video"}</button>{c.design.heroVideo && <button type="button" className="btn-2 !text-red-400" onClick={() => set({ ...c, design: { ...c.design, heroVideo: "" } })}>Remove video</button>}</div>
+          <input ref={vfile} type="file" accept="video/mp4,video/webm" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setErr(""); try { const v = await uploadHeroVideo(f); set({ ...c, design: { ...c.design, heroVideo: v } }); } catch (x) { setErr((x as Error).message); } }} /></div>}{lib && <Lib onPick={(src) => { setPic(slot, src); setLib(false); }} />}{stock && <StockPicker onPick={(src) => { setPic(slot, src); setStock(false); }} />}
         {slot.startsWith("bg-") && <label className="block"><span className="mb-1 block text-sm text-muted">Picture darkness (keeps the words easy to read): {c.design.bgDim}%</span><input type="range" min={0} max={90} step={5} className="w-full" value={c.design.bgDim} onChange={(e) => set({ ...c, design: { ...c.design, bgDim: Number(e.target.value) } })} /></label>}{g && T("Caption", g.caption, (v) => upd("gallery", g.id, { caption: v }), 80)}{slot.startsWith("item-") && itemFields(slot.slice(5))}
         {tm && <>{T("Name", tm.name, (v) => upd("team", tm.id, { name: v }), 60)}{T("Role", tm.role, (v) => upd("team", tm.id, { role: v }), 60)}</>}</>;
     }

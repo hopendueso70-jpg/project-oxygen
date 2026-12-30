@@ -136,7 +136,7 @@ export function Preview({ config: c, mode = "preview", onSubmit }: { config: App
   const calm = useMemo(() => typeof window !== "undefined" && typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   const live = motion !== "off" && !calm;
   const layout = c.design.layout; const summit = layout === "summit"; const orbit = layout === "orbit";
-  const slides = useMemo(() => ["hero", ...c.gallery.slice(0, 2).map((g) => `gallery-${g.id}`)].filter((k, n) => n === 0 || c.images[k]), [c.gallery, c.images]);
+  const slides = useMemo(() => ["hero", ...(c.design.heroVideo ? [] : c.gallery.slice(0, 2).map((g) => `gallery-${g.id}`))].filter((k, n) => n === 0 || c.images[k]), [c.gallery, c.images, c.design.heroVideo]);
   useEffect(() => { if (!summit || calm || slides.length < 2) return; const t = setInterval(() => setSlide((x) => (x + 1) % slides.length), 6500); return () => clearInterval(t); }, [summit, calm, slides.length]);
   // Pro motion: elements fade up as they scroll into view. The hidden starting state only exists once this script has run.
   useEffect(() => {
@@ -403,6 +403,16 @@ export function Preview({ config: c, mode = "preview", onSubmit }: { config: App
         const burger = <button className="fh-burger" aria-label="Menu" aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu(!menu)}><span aria-hidden="true">{menu ? "×" : "☰"}</span><span className="fh-bl">Menu</span></button>;
         const basket = ordering ? <button className="fh-basket" onClick={() => go("orders")} aria-label={`Basket, ${cartCount} items`}>Basket {cartCount}</button> : <span />;
         const brand = <button className="sx-brand" onClick={() => go("home")} aria-label={c.brand.showName ? undefined : c.businessName}><Mark c={c} head={t.head} />{(c.brand.showName || c.brand.logoMode === "none") && <span className="nm">{c.businessName}</span>}</button>;
+        if (summit) {
+          const top = nav.slice(0, 4);
+          return <header className={`sx-fh sx-sh ${over ? "over" : ""}`} onKeyDown={(e) => { if (e.key === "Escape") setMenu(false); }}>
+            {brand}
+            <div className="sh-right"><nav className="fh-nav" aria-label="Site">{top.map(([k, l]) => <button key={k} aria-current={cur === k ? "page" : undefined} onClick={() => go(k)}>{l}</button>)}</nav>
+              <button className="sx-sm-cta sh-cta" onClick={cta}>{c.cta}</button>{ordering && basket}{burger}</div>
+            {menu && <div className="fh-menu at-right" role="menu">{nav.map(([k, l]) => <button key={k} role="menuitem" aria-current={cur === k ? "page" : undefined} onClick={() => { go(k); setMenu(false); }}>{l}</button>)}
+              {extras.length > 0 && <hr />}{extras.map(([k, l]) => <button key={k} role="menuitem" className="sub" aria-current={cur === k ? "page" : undefined} onClick={() => { go(k); setMenu(false); }}>{l}</button>)}
+              <button className="sx-sm-cta wide sh-mcta" onClick={() => { cta(); setMenu(false); }}>{c.cta}</button></div>}</header>;
+        }
         return <header className={`sx-fh ${dd ? "dd" : "inline"} ${over ? "over" : ""} side-${side}`} onKeyDown={(e) => { if (e.key === "Escape") setMenu(false); }}>
           {dd ? <>{side === "left" ? burger : basket}<div className="fh-logo">{brand}</div>{side === "left" ? basket : burger}</> : <>{brand}<nav className="fh-nav" aria-label="Site">{nav.map(([k, l]) => <button key={k} aria-current={cur === k ? "page" : undefined} onClick={() => go(k)}>{l}</button>)}<button className="sx-sm-cta" onClick={cta}>{c.cta}</button></nav>{ordering && basket}{burger}</>}
           {menu && <div className={`fh-menu ${dd ? `at-${side}` : "at-right"}`} role="menu">{nav.map(([k, l]) => <button key={k} role="menuitem" aria-current={cur === k ? "page" : undefined} className={dd ? "" : "only-sm"} onClick={() => { go(k); setMenu(false); }}>{l}</button>)}
@@ -413,10 +423,12 @@ export function Preview({ config: c, mode = "preview", onSubmit }: { config: App
         {ordering && <button className="sx-cartbtn" onClick={() => go("orders")} aria-label={`Basket, ${cartCount} items`}>Basket {cartCount}</button>}</div>
       <nav className={`sx-nav ${c.design.header === "centered" ? "center" : ""}`} aria-label="Site">{nav.map(([k, l]) => <button key={k} aria-current={cur === k ? "page" : undefined} onClick={() => go(k)}>{l}</button>)}</nav>
 </>)}
-      {summit && cur === "home" && <section className="sx-sm-hero" aria-label="Welcome">
-        <div className="slides" aria-hidden={slides.length > 1 ? undefined : true}>{slides.map((k, n) => <div key={k} className={`slide ${n === slide % slides.length ? "on" : ""}`}><Pic slot={k} label={c.businessName} /></div>)}</div>
-        <div className="txt"><h1>{c.tagline}</h1><div className="sx-row"><button className="sx-btn" onClick={() => go(c.modules.find((m) => ["enquiries", "bookings", "appointments", "orders"].includes(m)) ?? pages[0] ?? "home")}>{c.cta}</button>{pages.includes("catalogue") && <button className="sx-btn ghost" style={{ borderColor: "rgba(255,255,255,.6)" }} onClick={() => go("catalogue")}>{label("catalogue")}</button>}</div></div>
-        {slides.length > 1 && <div className="sx-sm-dots">{slides.map((k, n) => <button key={k} aria-label={`Show picture ${n + 1}`} aria-current={n === slide % slides.length} onClick={() => setSlide(n)} />)}</div>}</section>}
+      {summit && cur === "home" && (() => { const vid = c.design.heroVideo; const main = pages.includes("catalogue") ? { label: label("catalogue"), go: () => go("catalogue") } : { label: c.cta, go: () => go(c.modules.find((m) => ["enquiries", "bookings", "appointments", "orders"].includes(m)) ?? pages[0] ?? "home") };
+        return <section className="sx-sm-hero" aria-label="Welcome">
+        {vid ? <div className="slides"><div className="slide on"><video className="bgv" src={vid} poster={c.images.hero || undefined} muted loop playsInline autoPlay={!calm} preload="auto" aria-hidden="true" tabIndex={-1} data-herovideo="1" /></div></div>
+          : <div className="slides" aria-hidden={slides.length > 1 ? undefined : true}>{slides.map((k, n) => <div key={k} className={`slide ${n === slide % slides.length ? "on" : ""}`}><Pic slot={k} label={c.businessName} /></div>)}</div>}
+        <div className="txt"><h1>{c.tagline}</h1><div className="sx-row"><button className="sx-btn" onClick={main.go}>{main.label}</button></div></div>
+        {!vid && slides.length > 1 && <div className="sx-sm-dots">{slides.map((k, n) => <button key={k} aria-label={`Show picture ${n + 1}`} aria-current={n === slide % slides.length} onClick={() => setSlide(n)} />)}</div>}</section>; })()}
       {orbit && cur === "home" && c.items.length > 0 && (() => { const si = stageItems(c); const a = si[Math.min(act, si.length - 1)]; const len = Math.max(c.tagline.length, 8); const fs = Math.min(140, Math.round(1700 / len)); const it = c.items.find((x) => x.id === a?.id);
         return <section className={`sx-orb sc-${c.design.scene}`} aria-label="Featured products">
           {c.images.scene && <div className="scenepic" style={{ backgroundImage: `url("${c.images.scene}")` }} aria-hidden="true" />}

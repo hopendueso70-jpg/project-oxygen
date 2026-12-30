@@ -123,7 +123,7 @@ export function pickDesign(seed: string, category: string): Pick<AppConfig, "des
     design: {
       palette, font, radius: pick(["sharp", "soft", "round"] as const, h >>> 7), density: pick(["cozy", "cozy", "airy", "compact"] as const, h >>> 9),
       items: pick(pool.items, h >>> 11), gallery: pick(galleryLayouts, h >>> 13), reviews: pick(reviewLayouts, h >>> 15), faq: pick(faqLayouts, h >>> 17),
-      header: category === "orbit-showcase" ? "dropdown" : pick(["bar", "light", "centered"] as const, h >>> 19), order: [...homeSections], look: "", motion: "off", heroDim: 72, bgDim: 55, build: "", scene: category === "orbit-showcase" ? pick(["studio", "aurora", "sunset", "midnight", "mint"] as const, h >>> 21) : "studio", menuSide: "right", layout: category === "enterprise-summit" ? "summit" : category === "orbit-showcase" ? "orbit" : category === "digital-portfolio" ? "folio" : "classic",
+      header: category === "orbit-showcase" ? "dropdown" : pick(["bar", "light", "centered"] as const, h >>> 19), order: [...homeSections], look: "", motion: "off", heroDim: 72, bgDim: 55, build: "", heroVideo: "", scene: category === "orbit-showcase" ? pick(["studio", "aurora", "sunset", "midnight", "mint"] as const, h >>> 21) : "studio", menuSide: "right", layout: category === "enterprise-summit" ? "summit" : category === "orbit-showcase" ? "orbit" : category === "digital-portfolio" ? "folio" : "classic",
     },
   };
 }
