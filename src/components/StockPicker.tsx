@@ -30,6 +30,6 @@ export function StockPicker({ onPick, start = "" }: { onPick: (src: string) => v
     {photos && photos.length > 0 && <div className="grid max-h-72 grid-cols-3 gap-2 overflow-auto">{photos.map((p) => <button type="button" key={p.id} disabled={taking !== 0} title={`Photo by ${p.by}`} aria-label={`Use photo by ${p.by}`} className="relative aspect-square overflow-hidden rounded-xl border border-line" onClick={() => void take(p)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}<img src={p.thumb} alt="" loading="lazy" className="size-full object-cover" />{taking === p.id && <span className="absolute inset-0 grid place-items-center bg-black/50 text-xs text-white">Adding…</span>}</button>)}</div>}
     {more && <button type="button" className="chip" disabled={busy} onClick={() => void run(last.current, page + 1)}>{busy ? "Loading…" : "More photos"}</button>}
-    <p className="text-xs text-muted">Free to use. Photos from <a className="underline" href="https://pixabay.com" target="_blank" rel="noopener noreferrer">Pixabay</a>. A copy is saved in your app.</p>
+    <p className="text-xs text-muted">Free to use. Photos from free libraries such as <a className="underline" href="https://pixabay.com" target="_blank" rel="noopener noreferrer">Pixabay</a> and <a className="underline" href="https://openverse.org" target="_blank" rel="noopener noreferrer">Openverse</a>. Tap a photo to see who made it in its tooltip. A copy is saved in your app.</p>
   </div>;
 }

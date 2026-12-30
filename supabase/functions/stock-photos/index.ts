@@ -18,16 +18,23 @@ Deno.serve(async (req: Request) => {
   try { body = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
   if (body.action === "image") {
     let u: URL; try { u = new URL(String(body.url ?? "")); } catch { return json({ error: "Bad picture address." }, 400); }
-    if (u.protocol !== "https:" || !["images.pexels.com", "pixabay.com", "cdn.pixabay.com"].includes(u.hostname)) return json({ error: "Only stock pictures are allowed." }, 400);
+    if (u.protocol !== "https:" || !["images.pexels.com", "pixabay.com", "cdn.pixabay.com", "api.openverse.org"].includes(u.hostname)) return json({ error: "Only stock pictures are allowed." }, 400);
     const r = await fetch(u.toString()); if (!r.ok) return json({ error: "Could not get that picture." }, 502);
     const type = r.headers.get("content-type") ?? ""; if (!/^image\/(jpeg|png|webp)/.test(type)) return json({ error: "Not a picture." }, 502);
     const bytes = new Uint8Array(await r.arrayBuffer()); if (bytes.length > 6_000_000) return json({ error: "Picture too large." }, 502);
     return new Response(bytes, { headers: { ...CORS, "Content-Type": type, "Cache-Control": "public, max-age=86400" } });
   }
   const pix = Deno.env.get("PIXABAY_API_KEY"); const key = Deno.env.get("PEXELS_API_KEY");
-  if (!pix && !key) return json({ error: "Photo search is not set up yet.", setup: true }, 503);
   const q = String(body.q ?? "").trim().slice(0, 100); if (q.length < 2) return json({ photos: [] });
   const page = Math.min(20, Math.max(1, Math.floor(Number(body.page) || 1)));
+  if (!pix && !key) {
+    // No key set: fall back to Openverse (free, no key). Pictures carry their own licence, so only commercial-use ones are shown.
+    const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=18&page=${page}&license_type=commercial&mature=false&aspect_ratio=wide`, { headers: { "User-Agent": "OxygenApp/1.0" } });
+    if (r.status === 429) return json({ error: "Photo search is busy. Try again in a little while." }, 429);
+    if (!r.ok) return json({ error: "Photo search is not available right now." }, 502);
+    const d = await r.json() as { page_count?: number; results?: { id: string; creator?: string; creator_url?: string; foreign_landing_url?: string }[] };
+    return json({ source: "Openverse", sourceUrl: "https://openverse.org", photos: (d.results ?? []).map((p) => ({ id: parseInt(p.id.replace(/-/g, "").slice(0, 8), 16), thumb: `https://api.openverse.org/v1/images/${p.id}/thumb/`, src: `https://api.openverse.org/v1/images/${p.id}/thumb/`, by: p.creator || "Unknown", byUrl: p.creator_url || p.foreign_landing_url || "https://openverse.org", url: p.foreign_landing_url || "https://openverse.org" })), more: page < (d.page_count ?? 0) });
+  }
   if (pix) {
     const r = await fetch(`https://pixabay.com/api/?key=${encodeURIComponent(pix)}&q=${encodeURIComponent(q)}&image_type=photo&safesearch=true&per_page=18&page=${page}`);
     if (r.status === 429) return json({ error: "Photo search is busy. Try again in a little while." }, 429);
