@@ -61,7 +61,7 @@ export async function createStage(el: HTMLElement, items: StageItem[], opts: { s
     const act = nearest(); if (act !== active) { active = act; opts.onChange?.(active); }
     objs.forEach((o, i) => {
       const r = wrap(i - pos); const x = r * SP; const ax = Math.abs(x); const edge = Math.max(0, Math.min(1, (half - ax) / SP)); const near = Math.max(0, 1 - ax / SP);
-      const sc = (0.95 + 0.1 * near) * edge; const c = o.cur;
+      const sc = (0.95 + 0.1 * near) * edge * Math.min(1, SP / 3.1); const c = o.cur;
       const yawT = tx * 0.35 + Math.max(-0.5, Math.min(0.5, -x * 0.045)); const pitT = ty * 0.25; c.yaw += (yawT - c.yaw) * e2; c.pitch += (pitT - c.pitch) * e2;
       if (Math.abs(yawT - c.yaw) + Math.abs(pitT - c.pitch) > 0.002) busy = true;
       o.root.position.set(x, 0.04 + near * 0.02, -ax * 0.12 - (1 - near) * 0.35); o.root.scale.setScalar(Math.max(sc, 0.0001)); o.root.visible = sc > 0.002; o.model.rotation.set(c.pitch, c.yaw, 0);

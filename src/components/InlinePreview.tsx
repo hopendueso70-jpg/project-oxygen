@@ -5,7 +5,7 @@ import { Preview } from "./Preview";
 import { StockPicker } from "./StockPicker";
 import { newId, type AppConfig } from "@/lib/engine/config";
 import { categories, modules } from "@/lib/engine/catalog";
-import { folioAreas, folioLabels, paletteIds, palettes } from "@/lib/engine/design";
+import { folioAreas, folioLabels, paletteIds, palettes, sceneIds, sceneLabels } from "@/lib/engine/design";
 import { contactLinks } from "@/lib/engine/links";
 import { uploadIcon, uploadImage } from "@/lib/images";
 import { uploadHeroVideo, MAX_VIDEO_SECONDS } from "@/lib/video";
@@ -60,7 +60,7 @@ const CSS = `.sx-edit-wrap [data-ed]{cursor:text;border-radius:4px;outline:1px d
 .sx-edit-wrap [data-slot]:hover::before{opacity:1}.sx-edit-wrap [data-slot][data-empty]::before{content:"+ Add picture";opacity:1;background:#1d5fe0}
 .sx-edit-wrap [data-video]{position:relative}.sx-edit-wrap [data-video]::after{content:"Change video";position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(15,23,42,.35);color:#fff;font:600 14px system-ui;cursor:pointer}`;
 
-type Sheet = { k: "pic"; slot: string } | { k: "brand" } | { k: "cta" } | { k: "item"; id: string } | { k: "link"; key: string } | { k: "video"; id: string } | { k: "add" } | { k: "color" } | { k: "bgs" } | { k: "text"; path: string; max: number; label: string } | null;
+type Sheet = { k: "pic"; slot: string } | { k: "brand" } | { k: "cta" } | { k: "item"; id: string } | { k: "link"; key: string } | { k: "video"; id: string } | { k: "add" } | { k: "color" } | { k: "bgs" } | { k: "orbbg" } | { k: "orb3d" } | { k: "text"; path: string; max: number; label: string } | null;
 const LINK_LABEL: Record<string, string> = { whatsapp: "WhatsApp number (with country code)", phone: "Phone number", email: "Email address", catalogue: "WhatsApp catalogue link", map: "Map link", instagram: "Instagram handle or link", facebook: "Facebook page or link", tiktok: "TikTok handle or link", x: "X handle or link", linkedin: "LinkedIn link", telegram: "Telegram handle or link", youtube: "YouTube link" };
 
 export function InlinePreview({ config, onChange, isPro }: { config: AppConfig; onChange: (c: AppConfig) => void; isPro: boolean }) {
@@ -111,6 +111,7 @@ export function InlinePreview({ config, onChange, isPro }: { config: AppConfig; 
       <button type="button" className="chip" onClick={() => setSheet({ k: "brand" })}>Logo</button>
       <button type="button" className="chip" onClick={() => setSheet({ k: "color" })}>Colour</button>
       {config.design.layout === "folio" && <button type="button" className="chip" onClick={() => setSheet({ k: "bgs" })}>Backgrounds</button>}
+      {config.design.layout === "orbit" && <><button type="button" className="chip" onClick={() => setSheet({ k: "orbbg" })}>Change background</button><button type="button" className="chip" onClick={() => setSheet({ k: "orb3d" })}>Add picture to 3D</button></>}
     </div>
     <div ref={wrap} className="sx-edit-wrap"><Preview config={config} /></div>
     {sheet && typeof document !== "undefined" && createPortal(<EditSheet key={JSON.stringify(sheet)} sheet={sheet} c={config} set={(c) => emit.current(c)} isPro={isPro} close={() => setSheet(null)} openSheet={(s) => setSheet(s)} />, document.body)}
@@ -127,7 +128,7 @@ function Lib({ onPick }: { onPick: (src: string) => void }) {
 
 function EditSheet({ sheet, c, set, isPro, close, openSheet }: { sheet: NonNullable<Sheet>; c: AppConfig; set: (c: AppConfig) => void; isPro: boolean; close: () => void; openSheet: (s: NonNullable<Sheet>) => void }) {
   const [err, setErr] = useState(""); const [lib, setLib] = useState(false); const [stock, setStock] = useState(false); const file = useRef<HTMLInputElement>(null); const vfile = useRef<HTMLInputElement>(null);
-  const [add, setAdd] = useState({ src: "", caption: "", where: "gallery", item: "" });
+  const [add, setAdd] = useState({ src: "", caption: "", where: "gallery", item: "" }); const [tgt, setTgt] = useState("");
   const upd = <K extends "items" | "gallery" | "team">(k: K, id: string, p: object) => set({ ...c, [k]: (c[k] as { id: string }[]).map((x) => (x.id === id ? { ...x, ...p } : x)) } as AppConfig);
   const setPic = (slot: string, src: string | null) => { const images = { ...c.images }; if (src) images[slot] = src; else delete images[slot]; set({ ...c, images }); };
   async function pick(f: File | undefined, kind: "photo" | "logo", done: (src: string) => void) {
@@ -185,6 +186,21 @@ function EditSheet({ sheet, c, set, isPro, close, openSheet }: { sheet: NonNulla
   } else if (sheet.k === "bgs") {
     title = "Picture backgrounds"; body = <><p className="text-sm text-muted">Pick a picture to sit behind a part of your home page, or leave it as a plain colour. Tap a part to choose its picture. You can also tap an empty space in that part of the preview.</p>
       <div className="grid gap-2">{folioAreas.map(([k, l]) => <button type="button" key={k} className="btn-2 !justify-between" onClick={() => openSheet({ k: "pic", slot: `bg-${k}` })}><span>{l}</span><span className="text-xs text-muted">{c.images[`bg-${k}`] ? "Picture set" : "Plain colour"}</span></button>)}</div></>;
+  } else if (sheet.k === "orbbg") {
+    title = "Change background"; const d = c.design;
+    body = <><p className="text-sm text-muted">Pick a 3D scene, or use your own picture behind the products.</p>
+      <div className="flex flex-wrap gap-2">{sceneIds.map((id) => <button key={id} type="button" className={`chip ${d.scene === id ? "!border-blue-500" : ""}`} aria-pressed={d.scene === id} onClick={() => set({ ...c, design: { ...d, scene: id } })}>{sceneLabels[id]}</button>)}</div>
+      {c.images.scene ? <img src={c.images.scene} alt="" className="max-h-32 rounded-xl" /> : null}
+      <div className="flex flex-wrap gap-2"><button type="button" className="btn" onClick={() => file.current?.click()}>{c.images.scene ? "Replace my background picture" : "Use my own picture"}</button><button type="button" className="btn-2" onClick={() => { setLib(!lib); setStock(false); }}>My pictures</button><button type="button" className="btn-2" onClick={() => { setStock(!stock); setLib(false); }}>Free photos</button>{c.images.scene && <button type="button" className="btn-2 !text-red-400" onClick={() => setPic("scene", null)}>Remove my picture</button>}</div>
+      {fileInput("photo", (src) => setPic("scene", src))}{lib && <Lib onPick={(src) => { setPic("scene", src); setLib(false); }} />}{stock && <StockPicker onPick={(src) => { setPic("scene", src); setStock(false); }} />}</>;
+  } else if (sheet.k === "orb3d") {
+    title = "Add picture to 3D"; const list = c.items.slice(0, 8);
+    const put = (src: string) => { if (!tgt) return; set({ ...c, images: { ...c.images, [`item-${tgt}`]: src }, items: c.items.map((i) => (i.id === tgt && i.model === "auto" ? { ...i, model: "cutout" as const } : i)) }); setTgt(""); setLib(false); setStock(false); };
+    body = <><p className="text-sm text-muted">Choose a product, then add its picture. It turns into a 3D product in the row. Pictures with no background look best.</p>
+      {list.length === 0 && <p className="text-sm text-muted">Add a product first, then come back.</p>}
+      <div className="grid gap-2">{list.map((i) => <button key={i.id} type="button" aria-pressed={tgt === i.id} className={`btn-2 !justify-between ${tgt === i.id ? "!border-blue-500" : ""}`} onClick={() => setTgt(i.id)}><span className="flex items-center gap-2">{c.images[`item-${i.id}`] ? <img src={c.images[`item-${i.id}`]} alt="" className="size-8 rounded object-cover" /> : <span className="size-8 rounded border border-dashed border-line" />}{i.title || "Item"}</span><span className="text-xs text-muted">{c.images[`item-${i.id}`] ? "Change" : "Add picture"}</span></button>)}</div>
+      {tgt && <div className="flex flex-wrap gap-2"><button type="button" className="btn" onClick={() => file.current?.click()}>Upload picture</button><button type="button" className="btn-2" onClick={() => { setLib(!lib); setStock(false); }}>My pictures</button><button type="button" className="btn-2" onClick={() => { setStock(!stock); setLib(false); }}>Free photos</button></div>}
+      {fileInput("photo", put)}{tgt && lib && <Lib onPick={put} />}{tgt && stock && <StockPicker onPick={put} />}</>;
   } else if (sheet.k === "color") {
     title = "Brand colour";
     body = <><div className="flex items-center gap-3"><input type="color" aria-label="Brand colour" className="size-12 cursor-pointer rounded-lg border border-line bg-transparent" value={c.brandColor} onChange={(e) => set({ ...c, brandColor: e.target.value })} /><span className="text-sm text-muted">{c.brandColor}</span></div>

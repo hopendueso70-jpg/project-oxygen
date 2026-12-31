@@ -10,7 +10,7 @@ export { heroLayouts };
 /** A short looping background video for the Summit layout: kept in the app as a data address, or as a file in a downloaded site. */
 export const MAX_VIDEO_CHARS = 7_000_000;
 const safeVideo = z.string().max(MAX_VIDEO_CHARS).refine((u) => u === "" || /^\/media\/hero\.(mp4|webm)$/.test(u) || /^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/.test(u), "Invalid video");
-const safeImage = z.string().max(250_000).refine((u) => /^https:\/\/[^\s]+$/.test(u) || /^\/images\/[A-Za-z0-9._-]+$/.test(u) || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u), "Invalid image");
+const safeImage = z.string().max(250_000).refine((u) => /^https:\/\/[^\s"'()<>\\]+$/.test(u) || /^\/images\/[A-Za-z0-9._-]+$/.test(u) || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u), "Invalid image");
 const id = z.string().regex(/^[a-z0-9-]{1,24}$/);
 const text = (n: number) => z.string().max(n);
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);

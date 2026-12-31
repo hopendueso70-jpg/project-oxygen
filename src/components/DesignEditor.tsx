@@ -270,7 +270,7 @@ export function TrackingPanel({ c, set }: P) {
 
 export function Model3DPanel({ c, set, setImage }: P) {
   const isPro = useAccount().plan.pro; const d = c.design; const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(""); const [tol, setTol] = useState(38); const [undo, setUndo] = useState<Record<string, string>>({}); const [clear, setClear] = useState<Record<string, boolean>>({});
-  const orbit = d.layout === "orbit"; const list = c.items.slice(0, 5);
+  const orbit = d.layout === "orbit"; const list = c.items.slice(0, 8);
   const upItem = (id: string, p: Partial<AppConfig["items"][number]>) => set({ items: c.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
   const sig = list.map((i) => `${i.id}:${(c.images[`item-${i.id}`] ?? "").length}`).join("|");
   useEffect(() => { let dead = false; list.forEach((i) => { const src = c.images[`item-${i.id}`]; if (!src) { setClear((m) => ({ ...m, [i.id]: false })); return; } hasTransparency(src).then((v) => { if (!dead) setClear((m) => ({ ...m, [i.id]: v })); }).catch(() => {}); }); return () => { dead = true; }; }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -285,7 +285,7 @@ export function Model3DPanel({ c, set, setImage }: P) {
     {!isPro && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">3D products are part of <b>Pro</b>.</p>}
     {!orbit && <p className="rounded-xl border border-line p-3 text-sm">3D products show on the <b>Orbit</b> layout. Pick “Orbit” under Look → Website layout.</p>}
     <div className="relative h-64 overflow-hidden rounded-xl border border-line" style={{ background: "radial-gradient(70% 60% at 50% 38%,#fff,#aab3c0)" }}>{list.length > 0 ? <Stage3D items={stageItems(c)} label="Preview" /> : <p className="p-4 text-sm text-muted">Add items to see them in 3D.</p>}</div>
-    <p className="text-xs text-muted">Move your mouse over the preview or drag it with a finger to turn the products.</p>
+    <p className="text-xs text-muted">Drag the preview left or right to slide the products.</p>
     <Chips label="Background scene" value={d.scene} options={sceneIds} labels={sceneLabels} isPro={isPro} onPick={(scene) => set({ design: { ...d, scene } })} />
     <Upload label="Use my own background picture" has={!!c.images.scene} onFile={async (f) => { setImage("scene", await uploadImage(f)); }} onClear={() => setImage("scene", null)} />
     <Chips label="Menu button side" value={d.menuSide} options={menuSides} labels={{ left: "Left", right: "Right" }} onPick={(menuSide) => set({ design: { ...d, menuSide } })} />
