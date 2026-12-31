@@ -14,7 +14,7 @@ const hsl = (hex: string, dh: number, s = 0.62, l = 0.52) => {
   const H = (((h + dh) % 360) + 360) % 360; const a = s * Math.min(l, 1 - l); const f = (k: number) => { const kk = (k + H / 30) % 12; const v = l - a * Math.max(-1, Math.min(kk - 3, 9 - kk, 1)); return Math.round(v * 255).toString(16).padStart(2, "0"); };
   return `#${f(0)}${f(8)}${f(4)}`;
 };
-export function stageItems(c: AppConfig, max = 5): StageItem[] {
+export function stageItems(c: AppConfig, max = 8): StageItem[] {
   return c.items.slice(0, max).map((i, n) => {
     const image = c.images[`item-${i.id}`] ?? "";
     const kind: ModelKind = i.model !== "auto" ? i.model : image ? "cutout" : guessKind(i.title, i.tag);
